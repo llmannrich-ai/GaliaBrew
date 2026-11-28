@@ -1,21 +1,21 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info } from "./ui.js?v=20261128f";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261128f";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo } from "./faixas.js?v=20261128f";
-import { sb, sessao, preferencias } from "./estado.js?v=20261128f";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261128f";
-import { abrirBusca } from "./busca.js?v=20261128f";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261128f";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261128f";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261128f";
-import * as O from "./opcoes.js?v=20261128f";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261128f";
-import { icone } from "./icones.js?v=20261128f";
-import { abrirMenu } from "./menu.js?v=20261128f";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261128f";
-import { abrirRelatorio } from "./relatorio.js?v=20261128f";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261128f";
-import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261128f";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261128h";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261128h";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo } from "./faixas.js?v=20261128h";
+import { sb, sessao, preferencias } from "./estado.js?v=20261128h";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261128h";
+import { abrirBusca } from "./busca.js?v=20261128h";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261128h";
+import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261128h";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261128h";
+import * as O from "./opcoes.js?v=20261128h";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261128h";
+import { icone } from "./icones.js?v=20261128h";
+import { abrirMenu } from "./menu.js?v=20261128h";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261128h";
+import { abrirRelatorio } from "./relatorio.js?v=20261128h";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261128h";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261128h";
 
 const editor = { sujo: false };
 export const haAlteracoes = () => editor.sujo;
@@ -28,7 +28,7 @@ const PARTES = "receita_fermentaveis(*), receita_lupulos(*), receita_leveduras(*
 export async function telaReceitas(conteudo) {
   editor.sujo = false;
   const filtro = { quais: "minhas", texto: "" };
-  const corpo = el("div", { class: "tabela-rolagem" }, el("p", { class: "nota", text: "Carregando…" }));
+  const corpo = el("div", { class: "tabela-rolagem" }, carregando("Carregando as receitas…"));
   // Topo da página principal (25/11/2026, pedido do responsável): logo "Gália" grande, centrada, sobre o fundo do tema,
   // no lugar da barra escura (que some nesta tela no celular; o ≡ do menu fica no canto). Duas versões da logo: letras
   // verdes nos temas claros, creme nos escuros (o CSS mostra uma pelo data-modo).
@@ -182,7 +182,7 @@ async function carregarReceita(id) {
 /** Rotas: #/receita/<id>, #/receita/nova (em branco) e #/receita/nova/<id da receita de origem>. */
 export async function telaEditor(conteudo, id, origemId) {
   editor.sujo = false;
-  preencher(conteudo, el("p", { class: "nota", text: "Carregando…" }));
+  preencher(conteudo, carregando(id && id !== "nova" ? "Abrindo a receita…" : "Preparando a receita…"));
   if (id === "importar") return telaImportada(conteudo);
   const nova = !id || id === "nova";
   const buscar = nova ? origemId : id;
