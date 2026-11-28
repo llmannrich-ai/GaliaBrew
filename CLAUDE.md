@@ -93,7 +93,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Teste `supabase/testes/0001_rls.sql`: 18 verificações ok em 22/11/2026 (refeito após a 0002).
 
 ## Cálculos (`portal/calculos.js`, 22/11/2026, migração 0002)
-- Testes: `node --test portal/testes/*.test.mjs` (45 testes, com os do pdf.js, das faixas da roleta e do modulepreload). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
+- Testes: `node --test portal/testes/*.test.mjs` (55 testes, com os do pdf.js, das faixas da roleta, do modulepreload e do leitor de BeerXML). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
   de exemplo do banco padrão dele (`portal/testes/gabarito-brewtarget.json`; a Rauchbier ficou fora: o OG gravado lá
   não confere com os próprios ingredientes). IBU pela tabela de Tinseth; ABV pela tabela do HMRC.
 - Regras: açúcar = kg × rendimento × (1 − umidade); grão/adjunto na mostura leva a eficiência; extrato, açúcar, mel,
@@ -120,7 +120,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - HTML + módulos JS sem build: `index.html`, `app.js` (login, rotas `#/receitas`, `#/receita/<id|nova>`,
   `#/cadastros/<tabela>`, `#/perfil`), `menu.js` (menu lateral), `estado.js` (cliente Supabase, sessão, preferências), `ui.js` (DOM e números
   pt-BR), `opcoes.js` (listas = CHECK do banco; cor na tela em EBC ou SRM, escolha no perfil), `cadastros.js`,
-  `receitas.js`, `vital.js` (barra vital do editor), `busca.js` (busca de ingrediente e de estilo), `alvos.js` (chegar à OG / ao IBU), `icones.js` (ícones próprios), `relatorio.js` + `pdf.js` (relatório da receita em PDF), `graficos.js` (grist e linha do tempo), `tema.js` (temas de cor), `calculos.js`, `style.css`, `_headers` (CSP e cabeçalhos de segurança do Cloudflare Pages).
+  `receitas.js`, `vital.js` (barra vital do editor), `busca.js` (busca de ingrediente e de estilo), `alvos.js` (chegar à OG / ao IBU), `icones.js` (ícones próprios), `relatorio.js` + `pdf.js` (relatório da receita em PDF), `beerxml.js` (importar BeerXML), `graficos.js` (grist e linha do tempo), `tema.js` (temas de cor), `calculos.js`, `style.css`, `_headers` (CSP e cabeçalhos de segurança do Cloudflare Pages).
 - supabase-js 2.119.2 dentro do repositório (`vendor/supabase-2.119.2.js`, MIT, com SRI no index.html): o site não
   depende de CDN e a CSP fica `script-src 'self'`. Trocar de versão = arquivo novo com a versão no nome + SRI novo.
 - Texto do usuário só por textContent (`el()`/`preencher()` do ui.js); nunca innerHTML com dado. O `append` nativo
@@ -140,7 +140,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Receita de outro usuário (pública) abre só para leitura; "Duplicar para mim" grava cópia nova, privada, sem a
   ligação com cadastro/equipamento que a pessoa não enxerga (os dados copiados vão junto).
 - Teste no navegador: `node portal/testes/navegador.cjs` (Chromium + Supabase simulado em memória + CSP do _headers;
-  454 verificações: login, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
+  469 verificações: login, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
   cartão em 1024/1280/1366/1440 px), cadastros com vírgula, busca (acento, teclado, sem filtros, recentes, 901 leveduras), ±/setas,
   arrastar e mover pelo teclado, detalhes/remover, desfazer/refazer, chegar à OG/IBU, sem cadeado, referência, barra vital x calculos.js, estados do estilo, diferença após
   mudança, barra à vista com a página rolada (1366 px e celular 390 px), tablet 1024 px, modo escuro, salvar/reabrir,
@@ -219,7 +219,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261128e.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261128f.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e arte de lúpulo e cevada em traço fino no pé (SVG no JS, sem
   arquivo e sem style inline). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
@@ -786,7 +786,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   de receita ✔ → publicação no GitHub Pages (workflow pronto; falta ligar o Pages) → catálogo ✔ (0004).
 - Fase 2: receita = lote ("criar a partir de", dados do lote na receita), ferramentas (água de mostura, priming,
   refratômetro, correção do densímetro), escalar receita.
-- Fase 3: importar/exportar BeerJSON e BeerXML, estoque, química da água.
+- Fase 3: importar/exportar BeerJSON e BeerXML (importar BeerXML ✔ 28/11/2026), estoque, química da água.
 
 ## Coluna "Total" no perfil da água (24/11/2026, pedido do responsável; só texto)
 - A coluna "Panela" da tabela do perfil (tela e PDF) passou a se chamar "Total" (as duas águas juntas com todos os
@@ -974,3 +974,31 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Nome do malte/lúpulo INTEIRO na linha da receita (Completo e Clean, celular e computador): `.ing-nome-txt` quebra em
   linhas (2-3), sem reticências. Levedura segue numa linha só (nome cortado; inteiro na janela do item). Teste "nome
   longo do malte aparece inteiro" (390/320 px e clean); capturas `p6n2-celular-nome-malte-390/320`, `p7n-clean-nome-malte`.
+
+## Importar receitas BeerXML (28/11/2026, pedido do responsável; sem migração)
+- Para quem vem do BeerSmith (e de Brewfather, Brewer's Friend, Brewtarget): cada pessoa traz as PRÓPRIAS receitas, que
+  entram privadas na conta dela. Fontes públicas em massa (nuvem do BeerSmith, Brewer's Friend, base do Kaggle) ficaram de
+  fora por decisão: sem licença aberta e os termos dos sites proíbem raspagem (análise de 28/11/2026).
+- Lista de receitas: botão "Importar" ao lado de "Nova receita" (input de arquivo `.xml`). Arquivo com UMA receita abre no
+  editor como receita nova não salva (rota `#/receita/importar`, `telaImportada` no receitas.js; seção "inicio" com
+  "Importada de …", "No arquivo → aqui: OG · IBU · cor" e o estilo que não achou no catálogo); o cervejeiro confere e toca
+  em Salvar. Com VÁRIAS: `dialog.importar-janela` (molde da janela do item) com uma caixa por receita; a que tem o mesmo
+  nome de uma receita minha vem desmarcada; "Importar N" grava uma a uma pelo `salvar_receita` (mesmos `validar` e
+  `montarPayload` do editor). `.bsmx` (formato próprio do BeerSmith) e arquivo sem receita = aviso, nada grava.
+- `portal/beerxml.js` (módulo puro; testes em `portal/testes/beerxml.test.mjs`): leitor de XML próprio (sem DOMParser,
+  para testar no Node), codificação pela declaração (BeerSmith 2 grava ISO-8859-1; sem declaração e UTF-8 inválido =
+  Windows-1252). Conversões: lúpulo kg → g, cor do malte °L → SRM, evaporação pelos volumes (pré-fervura − lote − perda),
+  levedura "1 pkg" (DISPLAY_AMOUNT do BeerSmith) = pacote, seca por peso = g, sem quantidade = 1 pacote; tipos fora do
+  padrão ("Base Malt", "Caramel/Crystal Malt") = grão; sais (gesso, CaCl₂, Epsom, MgCl₂, NaCl, bicarbonato) com uso
+  Mash/Sparge vão para `sais` (mostura/lavagem) e o ácido lático/fosfórico da mostura para `acidos`; o resto para Outros.
+  Dry hop: o BeerXML guarda a duração, não o dia: `dia` fica vazio. Estilo pelo nome (com nomes do BJCP 2015 que mudaram)
+  ou pelo código se o guia for 2021 (`acharEstilo`). Números do arquivo em `extras.arquivo` (og, fg, ibu, cor_srm, abv,
+  eficiencia, estilo, equipamento), `extras.fonte = "beerxml"`.
+- Eficiência (`calibrar`): o BeerSmith aplica a eficiência ao volume do fermentador e ignora a umidade do malte; o
+  Brewtarget (e o GaliaBrew) aplicam ao pós-fervura e descontam a umidade. Com a OG estimada no arquivo (EST_OG/OG), o
+  leitor testa as 4 combinações (eficiência × (lote + perda) ÷ lote, com/sem umidade) e fica com a que reproduz a OG.
+  Conferido com uma exportação real do BeerSmith (Robert's Mild): OG 1,0358 × 1,036, FG igual, IBU +8%, cor −1 SRM.
+- Teste do navegador (celular): botão na lista, 1 receita no editor (estilo do catálogo, nota com a OG, Salvar grava
+  kg → g, °L → SRM, acento ISO-8859-1, gesso), várias na janela (repetida desmarcada, grava só as marcadas), .bsmx e
+  arquivo sem receita, 320 px. Capturas `p6f3` (importada), `p6f4` (janela), `p6f5` (320 px). Falta conferir no iPhone
+  real a escolha do arquivo (app Arquivos) com um .xml do BeerSmith.
