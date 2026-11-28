@@ -1,20 +1,20 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261128f";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261128f";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo } from "./faixas.js?v=20261128f";
-import { sb, sessao, preferencias } from "./estado.js?v=20261128f";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261128f";
-import { abrirBusca } from "./busca.js?v=20261128f";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261128f";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261128f";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261128f";
-import * as O from "./opcoes.js?v=20261128f";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261128f";
-import { icone } from "./icones.js?v=20261128f";
-import { abrirMenu } from "./menu.js?v=20261128f";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261128f";
-import { abrirRelatorio } from "./relatorio.js?v=20261128f";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261128f";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261128g";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261128g";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo } from "./faixas.js?v=20261128g";
+import { sb, sessao, preferencias } from "./estado.js?v=20261128g";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261128g";
+import { abrirBusca } from "./busca.js?v=20261128g";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261128g";
+import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261128g";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261128g";
+import * as O from "./opcoes.js?v=20261128g";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261128g";
+import { icone } from "./icones.js?v=20261128g";
+import { abrirMenu } from "./menu.js?v=20261128g";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261128g";
+import { abrirRelatorio } from "./relatorio.js?v=20261128g";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261128g";
 
 const editor = { sujo: false };
 export const haAlteracoes = () => editor.sujo;
