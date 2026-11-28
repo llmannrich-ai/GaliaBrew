@@ -190,6 +190,61 @@ function secaoTemas() {
         el("span", { class: "tema-desc", text: l.descricao })))));
 }
 
+/** Tamanho do texto (28/11/2026, pedido do responsável): um controle − N% + por tipo de texto (tema.js → TIPOS_FONTE),
+ *  de 100% até o máximo, de 10 em 10. Muda a página inteira na hora (variáveis --fs-* no <html>) e fica no aparelho. */
+const PASSO_FONTE = 0.1;
+function secaoFonte() {
+  const T = window.GaliaTema;
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  const linhas = [];
+  const normal = el("button", { type: "button", class: "pequeno fonte-normal", text: "Voltar ao normal" });
+  const atualizar = () => {
+    const f = T.fonte();
+    for (const l of linhas) {
+      const v = f[l.id];
+      l.valor.textContent = pct(v);
+      l.menos.disabled = v <= 1;
+      l.mais.disabled = v >= T.fonteMax - 1e-9;
+    }
+    normal.disabled = Object.values(f).every((v) => v === 1);
+  };
+  const mudar = (id, delta) => {
+    const f = T.fonte();
+    f[id] = Math.round((f[id] + delta) * 10) / 10;
+    T.aplicarFonte(f);
+    preferencias.fonte = T.fonte();
+    salvarPreferencias();
+    atualizar();
+  };
+  normal.addEventListener("click", () => {
+    T.aplicarFonte({});
+    delete preferencias.fonte;
+    salvarPreferencias();
+    atualizar();
+    avisar("Tamanho do texto normal.");
+  });
+  const corpo = T.tiposFonte.map((t) => {
+    const l = {
+      id: t.id,
+      valor: el("output", { class: "fonte-valor", "aria-live": "polite" }),
+      menos: el("button", { type: "button", class: "fonte-passo", text: "−", "aria-label": `Diminuir ${t.nome.toLowerCase()}`, on: { click: () => mudar(t.id, -PASSO_FONTE) } }),
+      mais: el("button", { type: "button", class: "fonte-passo", text: "+", "aria-label": `Aumentar ${t.nome.toLowerCase()}`, on: { click: () => mudar(t.id, PASSO_FONTE) } }),
+    };
+    linhas.push(l);
+    return el("li", { class: "fonte-linha", dataset: { fonte: t.id } },
+      el("span", { class: "fonte-nome", text: t.nome }),
+      el("div", { class: "fonte-controle", role: "group", "aria-label": t.nome }, l.menos, l.valor, l.mais),
+      el("span", { class: "fonte-desc", text: t.descricao }),
+      el("span", { class: `fonte-amostra ${t.id}`, "aria-hidden": "true", text: t.exemplo }));
+  });
+  atualizar();
+  return el("section", { class: "cartao fonte-cartao" },
+    el("h3", { text: "Tamanho do texto" }),
+    el("p", { class: "nota", text: "Aumente cada tipo de texto do app. Vale neste aparelho e muda na hora." }),
+    el("ul", { class: "fonte-lista" }, corpo),
+    normal);
+}
+
 function telaPerfil(conteudo) {
   const p = { nome: sessao.perfil?.nome ?? "" };
   const senha = { nova: "", repetir: "" };
@@ -212,6 +267,7 @@ function telaPerfil(conteudo) {
         },
       })),
     secaoTemas(),
+    secaoFonte(),
     el("section", { class: "cartao" },
       el("h3", { text: "Unidades" }),
       el("label", {}, "Cor",
