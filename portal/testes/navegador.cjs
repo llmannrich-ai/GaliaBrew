@@ -32,7 +32,11 @@ const db = {
   ],
   fermentaveis: [{ id: "f-sis", dono: null, nome: "Pilsen (sistema)", tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, precisa_mostura: true, produtor: "Agrária",
     extras: { fonte: "Ficha técnica oficial (Agrária), consultada em 23/11/2026", url: "https://www.agraria.com.br/malte/teste" } }],
-  lupulos: [], leveduras: [], outros: [], aguas: [{ id: "ag-tor", dono: USUARIO.id, nome: "Torneira teste", calcio_ppm: 20, magnesio_ppm: 4, sodio_ppm: 10, sulfato_ppm: 10, cloreto_ppm: 15, bicarbonato_ppm: 60 }, { id: "ag-alvo", dono: null, nome: "Alvo IPA", calcio_ppm: 110, magnesio_ppm: 10, sodio_ppm: 10, sulfato_ppm: 255, cloreto_ppm: 50, bicarbonato_ppm: 0 }, { id: "ag-paris", dono: null, nome: "Torneira — Paris (2026)", calcio_ppm: 90, magnesio_ppm: 6, sodio_ppm: 10, sulfato_ppm: 30, cloreto_ppm: 20, bicarbonato_ppm: 250 }], equipamentos: [], receitas: [],
+  lupulos: [], leveduras: [],
+  // Enzima do catálogo (0013): etapa, unidade e dose em extras.
+  outros: [{ id: "o-plus", dono: null, nome: "Enzima Prodooze PLUS", tipo: "OUTRO", uso_para: "Enzima de mostura: beta-glucanase, alfa-amilase e protease neutra",
+    extras: { fonte: "Descrição e dose do fabricante publicadas por lojas brasileiras", produtor: "Prodooze", etapa: "MOSTURA", unidade: "G", dose: { por: "KG_MOSTURA", min: 0.1, max: 0.5 } } }],
+  aguas: [{ id: "ag-tor", dono: USUARIO.id, nome: "Torneira teste", calcio_ppm: 20, magnesio_ppm: 4, sodio_ppm: 10, sulfato_ppm: 10, cloreto_ppm: 15, bicarbonato_ppm: 60 }, { id: "ag-alvo", dono: null, nome: "Alvo IPA", calcio_ppm: 110, magnesio_ppm: 10, sodio_ppm: 10, sulfato_ppm: 255, cloreto_ppm: 50, bicarbonato_ppm: 0 }, { id: "ag-paris", dono: null, nome: "Torneira — Paris (2026)", calcio_ppm: 90, magnesio_ppm: 6, sodio_ppm: 10, sulfato_ppm: 30, cloreto_ppm: 20, bicarbonato_ppm: 250 }], equipamentos: [], receitas: [],
   receita_fermentaveis: [], receita_lupulos: [], receita_leveduras: [], receita_outros: [], receita_mostura_passos: [], receita_fermentacao_passos: [],
 };
 // Catálogo grande de leveduras (como o real: ~900) para medir a busca.
@@ -331,7 +335,7 @@ const erros = [];
     "formulário do malte mostra a fonte dos dados e o link da ficha");
   await pagina.click('dialog button:has-text("Fechar")');
   const fontes = await pagina.evaluate(async () => {
-    const m = await import("./fontes.js?v=20261129d");
+    const m = await import("./fontes.js?v=20261129e");
     return [
       { extras: { fonte: "beer-analytics.com, CC BY-SA 4.0 (via Brewtarget)" } },
       { extras: { fonte: "fontes públicas (via Brewtarget)" } },
@@ -615,7 +619,7 @@ const erros = [];
 
   // Confere o painel com o calculos.js
   const esperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129d");
+    const m = await import("./calculos.js?v=20261129e");
     return m.calcularReceita({
       volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3, perda_tina_l: 0,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }],
@@ -683,7 +687,7 @@ const erros = [];
   const textoPainel = await pagina.textContent(".painel-lote");
   const textoAgua = await pagina.textContent("section:has(h3:text('Água'))");
   const esperadoAgua = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129d");
+    const m = await import("./calculos.js?v=20261129e");
     const litros = (rot) => Number(document.querySelector(".painel-lote").textContent.match(new RegExp(rot + "[^0-9]*?([0-9]+,[0-9]) L"))[1].replace(",", "."));
     const o = { sulfato_ppm: 10, cloreto_ppm: 15 };
     const mostura = m.perfilAgua({ origem: o, sais: [{ sal: "GESSO", gramas: 6 }], litros: litros("Água da mostura") }).ions;
@@ -705,7 +709,7 @@ const erros = [];
   await qtd.fill("5,3");
   await pagina.waitForSelector('.vital [data-metrica="og"] .vital-delta.visivel');
   const esperado53 = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129d");
+    const m = await import("./calculos.js?v=20261129e");
     const f = (kg) => m.calcularReceita({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" }] }).og;
     return Number(f(5.3).toFixed(3)) - Number(f(4.8).toFixed(3));
@@ -815,7 +819,7 @@ const erros = [];
   await pagina.click('dialog.alvo button:has-text("Aplicar")');
   const kgOG = Number((await qtd.inputValue()).replace(",", "."));
   const kgEsperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129d");
+    const m = await import("./calculos.js?v=20261129e");
     return m.ajustarParaOG({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }] }, 1.047).quantidades[0];
   });
@@ -1909,6 +1913,32 @@ const erros = [];
   const rolagemTabelas = await cel.evaluate(() => [...document.querySelectorAll(".tabela-rolagem")].map((t) => t.scrollWidth - t.clientWidth));
   verificar(rolagemTabelas.every((d) => d <= 0) && await cel.evaluate(() => getComputedStyle(document.querySelector('[data-secao="mostura"] tbody tr')).display) === "grid",
     "toque: outros, mostura e fermentação em cartões, sem rolagem para o lado");
+  // Enzima do catálogo (0013): entra na MOSTURA, em g, e a roleta começa na dose (0,3 g por kg de malte da mostura).
+  await cel.evaluate(() => document.querySelector('[data-secao="outros"]').scrollIntoView());
+  const outrosAntes = await cel.locator('[data-secao="outros"] tbody tr').count();
+  await tocar('[data-secao="outros"] button.adicionar');
+  await cel.waitForSelector("dialog.busca");
+  await cel.keyboard.type("enzima");
+  await cel.keyboard.press("Enter");
+  await cel.waitForSelector(".roleta");
+  await cel.waitForTimeout(250);
+  const kgMostura = await cel.evaluate(() => [...document.querySelectorAll('[data-secao="fermentaveis"] input[aria-label="Qtd (kg)"]')]
+    .reduce((t, c) => t + (Number(c.value.replace(/\./g, "").replace(",", ".")) || 0), 0));
+  const doseEsperada = Math.max(0.05, Math.round((0.3 * kgMostura) / 0.05) * 0.05);
+  const enz = await cel.evaluate(() => {
+    const tr = document.querySelector('[data-secao="outros"] tbody tr:last-child');
+    return { nome: tr.querySelector("input.nome")?.value, etapa: tr.querySelector('[data-rotulo="Etapa"] select')?.value,
+      unidade: tr.querySelector('[data-rotulo="Unidade"] select')?.value,
+      roleta: Number(document.querySelector(".roleta-valor").textContent.replace(/[^\d,]/g, "").replace(",", ".")) };
+  });
+  verificar(enz.nome === "Enzima Prodooze PLUS" && enz.etapa === "MOSTURA" && enz.unidade === "G" && Math.abs(enz.roleta - doseEsperada) < 0.001,
+    `outros: enzima do catálogo entra na mostura, em g, com a roleta na dose para ${kgMostura} kg (${JSON.stringify(enz)}, esperado ${doseEsperada})`);
+  await cel.screenshot({ path: `${SAIDA}/p6b2-celular-enzima.png` });
+  await tocar(".roleta-cancelar");
+  await cel.waitForTimeout(150);
+  await tocar(".barra-app button.app-desfazer");
+  await cel.waitForTimeout(150);
+  verificar(await cel.locator('[data-secao="outros"] tbody tr').count() === outrosAntes, "outros: ↶ tira a enzima adicionada");
   await cel.evaluate(() => document.querySelector('[data-secao="leveduras"]').scrollIntoView());
   await cel.screenshot({ path: `${SAIDA}/p6b-celular-cartoes.png` });
 

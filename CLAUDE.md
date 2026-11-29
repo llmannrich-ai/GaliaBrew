@@ -93,7 +93,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Teste `supabase/testes/0001_rls.sql`: 18 verificações ok em 22/11/2026 (refeito após a 0002).
 
 ## Cálculos (`portal/calculos.js`, 22/11/2026, migração 0002)
-- Testes: `node --test portal/testes/*.test.mjs` (58 testes, com os do pdf.js, das faixas da roleta, do modulepreload, das imagens de abertura, do leitor de BeerXML e do tamanho do texto). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
+- Testes: `node --test portal/testes/*.test.mjs` (59 testes, com os do pdf.js, das faixas da roleta, do modulepreload, das imagens de abertura, do leitor de BeerXML e do tamanho do texto). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
   de exemplo do banco padrão dele (`portal/testes/gabarito-brewtarget.json`; a Rauchbier ficou fora: o OG gravado lá
   não confere com os próprios ingredientes). IBU pela tabela de Tinseth; ABV pela tabela do HMRC.
 - Regras: açúcar = kg × rendimento × (1 − umidade); grão/adjunto na mostura leva a eficiência; extrato, açúcar, mel,
@@ -140,7 +140,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Receita de outro usuário (pública) abre só para leitura; "Duplicar para mim" grava cópia nova, privada, sem a
   ligação com cadastro/equipamento que a pessoa não enxerga (os dados copiados vão junto).
 - Teste no navegador: `node portal/testes/navegador.cjs` (Chromium + Supabase simulado em memória + CSP do _headers;
-  500 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
+  504 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
   cartão em 1024/1280/1366/1440 px), cadastros com vírgula, busca (acento, teclado, sem filtros, recentes, 901 leveduras), ±/setas,
   arrastar e mover pelo teclado, detalhes/remover, desfazer/refazer, chegar à OG/IBU, sem cadeado, referência, barra vital x calculos.js, estados do estilo, diferença após
   mudança, barra à vista com a página rolada (1366 px e celular 390 px), tablet 1024 px, modo escuro, salvar/reabrir,
@@ -219,7 +219,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261129d.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261129e.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e ilustração do responsável no pé (ver "Arte do pé do menu"). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura
@@ -817,7 +817,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   responsável). 1ª publicação assim: PR #3 (editor novo, celular, arte), 22/11/2026.
 - Pendente na proteção da `main`: marcar o teste "Cálculos e versões" como obrigatório e "Require branches to be up
   to date" (Settings → Branches → Edit). Sem isso, o GitHub não barra PR desatualizado.
-- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0011 aplicadas.
+- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0013 aplicadas.
 - A conexão MCP do Supabase precisa estar na org "Versa" (o coletor de notas está em outra org).
 - Pendente do responsável: (opcional) SMTP próprio para recuperação de senha dos amigos; (opcional) repositório privado (aí o Pages exige plano pago),
   desligar a extensão http no painel.
@@ -1077,3 +1077,18 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   320 × 568). Some no menu só de ícones (`display: none`, não baixa). Testes "toque: arte do responsável no pé do menu..."
   (as 6 imagens existem e carregam) e "toque 320 × 568: a arte do menu encolhe..."; capturas `p6f-celular-menu-logo`,
   `p6f-celular-menu-arte`, `p6f-celular-menu-arte-320-pilsen`.
+
+## Enzimas Prodooze em Outros ingredientes (0013, aplicada em 29/11/2026, pedido do responsável: usa o Prodooze PLUS)
+- 6 itens do catálogo (dono nulo, tipo OUTRO: o CHECK não tem "enzima" e mudá-lo pediria drop de constraint): Enzima
+  Prodooze PLUS (beta-glucanase + alfa-amilase + protease neutra, mostura), ALFA (alfa-amilase, adjuntos), AMG
+  (glucoamilase, mais atenuação), BG (beta-glucanase, filtração), REDUX (ALDC, no mosto resfriado = etapa FERMENTACAO) e
+  NOLO (transglucosidase, sem/baixo álcool). `uso_para` começa com "Enzima de ..." (a busca acha por "enzima").
+- Dados: descrição e dose do fabricante como as LOJAS publicam, levantados pela busca na web. prodooze.net foi liberado na
+  rede do ambiente, mas o WebFetch não resolve o host e o curl foi barrado: nenhuma ficha foi lida. Selo "Genérico".
+  Lojas divergem em algumas doses (ALFA, BG): as notas avisam para conferir o rótulo. Conferir a ficha quando der.
+- `extras` = { produtor, fonte, url, etapa, unidade, dose: { por: KG_MOSTURA | HL, min, max } }. O editor usa ao
+  adicionar do catálogo: etapa e unidade do item (antes sempre FERVURA/g) e a roleta começa no meio da dose × kg de
+  fermentável da mostura ou × hL do lote (`presetOutro` no faixas.js; PLUS com 5 kg = 1,5 g). Vale para qualquer "outro"
+  do catálogo que tenha esses extras. A enzima NÃO entra em nenhum cálculo (AMG/NOLO mudariam a FG: só avisado na nota).
+- Teste `supabase/testes/0013_enzimas_prodooze.sql`: 6 ok (ensaiado antes em transação desfeita). Advisors: sem aviso
+  novo. Navegador: "outros: enzima do catálogo entra na mostura..." (captura `p6b2-celular-enzima`).

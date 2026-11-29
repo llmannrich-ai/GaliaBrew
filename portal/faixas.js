@@ -211,3 +211,22 @@ export function presetLupulo(item, receita) {
   else if (item?.etapa === "FERVURA" && Number.isFinite(t) && t <= 20) g = 30;
   return Math.max(1, Math.round(g * escala));
 }
+
+/**
+ * Quantidade mais provável de um "outro" do catálogo que traz a dose em extras.dose (ex.: enzimas, 0013):
+ * { por: "KG_MOSTURA" | "HL", min, max } = dose por kg do que vai à mostura ou por hL do lote (meio da faixa).
+ * Sem dose (ou sem malte/volume): null, e a roleta usa o padrão da unidade.
+ */
+export function presetOutro(dose, receita) {
+  const min = Number(dose?.min), max = Number(dose?.max);
+  if (!(min > 0) || !(max >= min)) return null;
+  let base = 0;
+  if (dose.por === "KG_MOSTURA") {
+    base = (receita?.fermentaveis ?? []).filter((f) => (f.etapa ?? "MOSTURA") === "MOSTURA")
+      .reduce((s, f) => s + (Number(f.quantidade_kg) > 0 ? Number(f.quantidade_kg) : 0), 0);
+  } else if (dose.por === "HL") {
+    base = (Number(receita?.volume_lote_l) > 0 ? Number(receita.volume_lote_l) : 0) / 100;
+  }
+  if (!(base > 0)) return null;
+  return Math.max(0.05, Number((Math.round((((min + max) / 2) * base) / 0.05) * 0.05).toFixed(2)));
+}
