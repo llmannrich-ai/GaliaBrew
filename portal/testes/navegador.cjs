@@ -246,6 +246,17 @@ const SEMENTE_PREF = () => {
   }
 };
 
+// Sair da receita com alteração pendente abre a janela do app "Salvar antes de sair?" (29/11/2026; antes era o
+// window.confirm do navegador). responderSaida(pg) toca "Sair sem salvar" sempre que ela abrir; devolve o "parar".
+async function responderSaida(pg) {
+  await pg.evaluate(() => {
+    window.__sairAuto?.disconnect();
+    window.__sairAuto = new MutationObserver(() => document.querySelector('dialog.sair-receita[open] button[data-valor="descartar"]')?.click());
+    window.__sairAuto.observe(document.body, { childList: true });
+  });
+  return () => pg.evaluate(() => { window.__sairAuto?.disconnect(); window.__sairAuto = null; });
+}
+
 const ok = [];
 const erros = [];
 (async () => {
@@ -335,7 +346,7 @@ const erros = [];
     "formulário do malte mostra a fonte dos dados e o link da ficha");
   await pagina.click('dialog button:has-text("Fechar")');
   const fontes = await pagina.evaluate(async () => {
-    const m = await import("./fontes.js?v=20261129e");
+    const m = await import("./fontes.js?v=20261129f");
     return [
       { extras: { fonte: "beer-analytics.com, CC BY-SA 4.0 (via Brewtarget)" } },
       { extras: { fonte: "fontes públicas (via Brewtarget)" } },
@@ -619,7 +630,7 @@ const erros = [];
 
   // Confere o painel com o calculos.js
   const esperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129e");
+    const m = await import("./calculos.js?v=20261129f");
     return m.calcularReceita({
       volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3, perda_tina_l: 0,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }],
@@ -687,7 +698,7 @@ const erros = [];
   const textoPainel = await pagina.textContent(".painel-lote");
   const textoAgua = await pagina.textContent("section:has(h3:text('Água'))");
   const esperadoAgua = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129e");
+    const m = await import("./calculos.js?v=20261129f");
     const litros = (rot) => Number(document.querySelector(".painel-lote").textContent.match(new RegExp(rot + "[^0-9]*?([0-9]+,[0-9]) L"))[1].replace(",", "."));
     const o = { sulfato_ppm: 10, cloreto_ppm: 15 };
     const mostura = m.perfilAgua({ origem: o, sais: [{ sal: "GESSO", gramas: 6 }], litros: litros("Água da mostura") }).ions;
@@ -709,7 +720,7 @@ const erros = [];
   await qtd.fill("5,3");
   await pagina.waitForSelector('.vital [data-metrica="og"] .vital-delta.visivel');
   const esperado53 = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129e");
+    const m = await import("./calculos.js?v=20261129f");
     const f = (kg) => m.calcularReceita({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" }] }).og;
     return Number(f(5.3).toFixed(3)) - Number(f(4.8).toFixed(3));
@@ -819,7 +830,7 @@ const erros = [];
   await pagina.click('dialog.alvo button:has-text("Aplicar")');
   const kgOG = Number((await qtd.inputValue()).replace(",", "."));
   const kgEsperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129e");
+    const m = await import("./calculos.js?v=20261129f");
     return m.ajustarParaOG({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }] }, 1.047).quantidades[0];
   });
@@ -1171,11 +1182,14 @@ const erros = [];
   verificar(await pagina.inputValue('input[aria-label="Qtd (kg)"]') === "4,800", "começar a partir de: copia os ingredientes da anterior");
 
   // Sair (a receita nova ainda não salva pede confirmação)
-  let aviso = "";
-  pagina.once("dialog", (d) => { aviso = d.message(); d.accept(); });
+  let nativo = "";
+  pagina.once("dialog", (d) => { nativo = d.message(); d.accept(); });
   await pagina.click("button:has-text('Sair')");
+  await pagina.waitForSelector("dialog.sair-receita[open]");
+  verificar(!nativo && (await pagina.textContent("dialog.sair-receita h2")) === "Salvar antes de sair?",
+    "sair com receita nova não salva pergunta na janela do app (não no confirm do navegador)");
+  await pagina.click('dialog.sair-receita button[data-valor="descartar"]');
   await pagina.waitForSelector("form.login");
-  verificar(aviso.includes("não salvas"), "sair com receita nova não salva pede confirmação");
   verificar(true, "sair volta para o login");
 
   // ---- Criar conta sem confirmação de e-mail e "Esqueci a senha" (27/11/2026), no celular 390 e 320 px ----
@@ -2432,9 +2446,10 @@ const erros = [];
   await tocar(".foto-janela button.rel-fechar");
   await cel.waitForSelector("dialog.foto-janela", { state: "detached", timeout: 3000 }).catch(() => {});
   // Reabrir a receita: as fotos vêm do Storage por link assinado (a CSP precisa deixar a imagem do Supabase entrar).
-  cel.once("dialog", (d) => d.accept());      // a receita tem alteração pendente dos testes anteriores
+  let pararSaida = await responderSaida(cel);      // a receita tem alteração pendente dos testes anteriores
   await cel.evaluate(() => { location.hash = "#/receitas"; });
   await cel.waitForSelector(".receita-cartao >> text=Pils da Galia");
+  await pararSaida();
   await tocar(".receita-cartao >> text=Pils da Galia");
   await cel.waitForSelector(".foto-mini");
   await cel.locator('[data-secao="notas"] .fotos').evaluate((n) => n.scrollIntoView({ block: "center" }));
@@ -2460,9 +2475,10 @@ const erros = [];
 
   // Temas (Meu perfil → Aparência): troca na hora, fica salvo no aparelho, vale depois de recarregar.
   await cel.keyboard.press("Escape");
-  cel.once("dialog", (d) => d.accept());
+  pararSaida = await responderSaida(cel);
   await cel.evaluate(() => { location.hash = "#/perfil"; });
   await cel.waitForSelector(".tema-opcao");
+  await pararSaida();
   const temasIds = await cel.$$eval("fieldset.temas:not(.layouts) .tema-opcao", (ls) => ls.map((l) => l.dataset.opcao));
   verificar(temasIds.length === 9 && temasIds[0] === "auto" && await cel.isChecked('.tema-opcao[data-opcao="auto"] input'),
     "perfil: 9 temas, marcado o salvo no aparelho (Automático)");
@@ -2508,8 +2524,9 @@ const erros = [];
   // Rolagem só na vertical nas outras telas (320 px).
   await cel.keyboard.press("Escape");
   await cel.setViewportSize({ width: 320, height: 568 });
-  const aceitar = (d) => d.accept();          // sair do editor com alteração pendente pede confirmação
+  const aceitar = (d) => d.accept();
   cel.on("dialog", aceitar);
+  pararSaida = await responderSaida(cel);     // sair do editor com alteração pendente pede confirmação
   for (const [rota, espera] of [["#/ferramentas", ".ferramentas-menu"], ["#/cadastros/fermentaveis", "table.lista-cad"], ["#/cadastros/estilos", "table.lista-cad"], ["#/cadastros/equipamentos", ".abas"], ["#/perfil", "form, .cartao"]]) {
     await cel.evaluate((r) => { location.hash = r; }, rota);
     await cel.waitForFunction((r) => location.hash === r, rota);
@@ -2555,6 +2572,7 @@ const erros = [];
     }
   }
   cel.off("dialog", aceitar);
+  await pararSaida();
   await cel.setViewportSize({ width: 390, height: 844 });
 
   // Layout Clean (perfil → Aparência; docs/PLANO-CLEAN.md, etapas K0 + K3): ficha de malte e lúpulo, sem decoração.
@@ -3082,8 +3100,10 @@ const erros = [];
     db.receita_fermentaveis.push({ id: `ord-${ordem}`, receita_id: "r-ordem", fermentavel_id: null, ordem, nome, tipo: "GRAO", rendimento_pct: 80, umidade_pct: 4,
       cor_srm: srm, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" });
   }
+  pararSaida = await responderSaida(cel);     // a receita aberta tem alteração pendente dos testes do Clean
   await cel.evaluate(() => { location.hash = "#/receitas"; });
   await cel.waitForSelector(".receita-cartao >> text=Ordem dos maltes");
+  await pararSaida();
   await tocar(".receita-cartao >> text=Ordem dos maltes");
   await cel.waitForSelector('[data-secao="fermentaveis"] li.ing');
   const ordemMaltes = () => cel.$$eval('[data-secao="fermentaveis"] li.ing .ing-nome-txt', (ns) => ns.map((n) => n.textContent).join(" > "));
@@ -3108,11 +3128,57 @@ const erros = [];
   verificar(await ordemMaltes() === "Pilsen > Munique > Cristal"
     && await cel.inputValue('[data-secao="fermentaveis"] li.ing:last-child input[aria-label="Qtd (kg)"]') === "0,900",
     `celular: um ↶ desfaz a quantidade e a ordem juntas (${await ordemMaltes()})`);
-  const sairSemSalvar = (d) => d.accept();
-  cel.on("dialog", sairSemSalvar);
-  await cel.evaluate(() => { location.hash = "#/receitas"; });
-  await cel.waitForSelector(".receita-cartao >> text=Pils da Galia");
-  cel.off("dialog", sairSemSalvar);
+  // Salvar que não grava e sair com alteração pendente (29/11/2026, bug relatado pelo responsável): o Salvar falhava
+  // na validação com a mensagem só no topo da página (fora da vista com a tela rolada) e, ao sair, o navegador mostrava
+  // o próprio "Cancelar/OK". Agora: janela "A receita não foi salva" com o que falta e "Corrigir"; ao sair, a janela
+  // do app com Salvar e sair · Sair sem salvar · Continuar editando. Nada de confirm do navegador.
+  {
+    let nativos = 0;
+    const contarNativo = (d) => { nativos++; d.dismiss(); };
+    cel.on("dialog", contarNativo);
+    const nomeAntes = await cel.inputValue(".nome-linha .titulo-receita");
+    await cel.fill(".nome-linha .titulo-receita", "");
+    await cel.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await tocar(".barra-app .app-salvar");
+    await cel.waitForSelector("dialog.nao-salvou[open]");
+    const naoSalvou = await cel.evaluate(() => {
+      const d = document.querySelector("dialog.nao-salvou"), b = d.getBoundingClientRect();
+      return { texto: d.querySelector(".decisao-lista").textContent, dentro: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight,
+        toques: [...d.querySelectorAll("button")].every((x) => x.getBoundingClientRect().height >= 44) };
+    });
+    verificar(naoSalvou.texto.includes("Dê um nome à receita.") && naoSalvou.dentro && naoSalvou.toques,
+      "salvar sem nome, com a tela rolada: janela 'A receita não foi salva' à vista com o que falta (toques ≥ 44 px)");
+    await cel.screenshot({ path: `${SAIDA}/p6h2-celular-nao-salvou.png` });
+    await tocar("dialog.nao-salvou .decisao-acoes button");
+    await cel.waitForSelector("dialog.nao-salvou", { state: "detached" });
+    verificar(await cel.evaluate(() => document.activeElement?.matches(".nome-linha .titulo-receita")),
+      "'Corrigir' leva ao campo do nome");
+    await cel.fill(".nome-linha .titulo-receita", nomeAntes);
+    // Sair com alteração pendente: a janela do app; o endereço fica na receita enquanto a pessoa decide.
+    const hashReceita = await cel.evaluate(() => location.hash);
+    await tocar(".barra-app .app-voltar");
+    await cel.waitForSelector("dialog.sair-receita[open]");
+    const sair = await cel.evaluate(() => {
+      const d = document.querySelector("dialog.sair-receita"), b = d.getBoundingClientRect();
+      return { hash: location.hash, botoes: [...d.querySelectorAll(".decisao-acoes button")].map((x) => x.textContent),
+        foco: document.activeElement?.dataset.valor, dentro: b.left >= 0 && b.right <= innerWidth,
+        toques: [...d.querySelectorAll("button")].every((x) => x.getBoundingClientRect().height >= 44) };
+    });
+    verificar(sair.hash === hashReceita && sair.botoes.join("|") === "Salvar e sair|Sair sem salvar|Continuar editando"
+      && sair.foco === "salvar" && sair.dentro && sair.toques,
+      `‹ com alteração pendente: janela do app 'Salvar antes de sair?' (${sair.botoes.join(" · ")}), a receita fica aberta`);
+    await cel.screenshot({ path: `${SAIDA}/p6h3-celular-sair-sem-salvar.png` });
+    await tocar('dialog.sair-receita button[data-valor="ficar"]');
+    await cel.waitForSelector("dialog.sair-receita", { state: "detached" });
+    verificar(await cel.evaluate(() => location.hash) === hashReceita && await cel.isVisible(".barra-app"),
+      "'Continuar editando' fecha a janela e mantém a receita");
+    await tocar(".barra-app .app-voltar");
+    await cel.waitForSelector("dialog.sair-receita[open]");
+    await tocar('dialog.sair-receita button[data-valor="descartar"]');
+    await cel.waitForSelector(".receita-cartao >> text=Pils da Galia");
+    cel.off("dialog", contarNativo);
+    verificar(nativos === 0, "nenhum confirm do navegador ao salvar/sair da receita");
+  }
 
   // Tamanho do texto (Meu perfil, 28/11/2026, pedido do responsável): − N% + por tipo de texto, muda na hora, fica no
   // aparelho; com tudo no máximo (150%) o perfil e a receita cabem em 390 e 320 px; "Voltar ao normal" desfaz.
@@ -3120,6 +3186,7 @@ const erros = [];
     const layoutAntes = await cel.evaluate(() => document.documentElement.dataset.layout);
     const aceitarFonte = (d) => d.accept();
     cel.on("dialog", aceitarFonte);
+    const pararSaidaFonte = await responderSaida(cel);
     await cel.setViewportSize({ width: 390, height: 844 });
     await cel.evaluate(() => { location.hash = "#/perfil"; });
     await cel.waitForSelector(".fonte-cartao .fonte-linha");
@@ -3178,6 +3245,7 @@ const erros = [];
       `perfil: "Voltar ao normal" põe tudo em 100% e tira a escolha do aparelho (${JSON.stringify(fim)})`);
     await cel.evaluate((l) => window.GaliaTema.aplicarLayout(l), layoutAntes);
     cel.off("dialog", aceitarFonte);
+    await pararSaidaFonte();
   }
 
   // Excluir a receita leva as fotos dela junto.

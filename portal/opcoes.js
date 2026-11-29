@@ -1,6 +1,6 @@
 // opcoes.js — listas de valores (iguais aos CHECK do banco) e conversão de cor para a tela.
-import { preferencias } from "./estado.js?v=20261129e";
-import { ebcDeSrm, srmDeEbc } from "./calculos.js?v=20261129e";
+import { preferencias } from "./estado.js?v=20261129f";
+import { ebcDeSrm, srmDeEbc } from "./calculos.js?v=20261129f";
 
 export const TIPO_FERMENTAVEL = [
   ["GRAO", "Grão / malte"], ["EXTRATO", "Extrato líquido"], ["EXTRATO_SECO", "Extrato seco"], ["ACUCAR", "Açúcar"],

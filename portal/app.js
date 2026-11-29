@@ -1,11 +1,11 @@
 // app.js — entrada do portal: login, menu, rotas (#/...) e perfil.
-import { el, $, limpar, preencher, avisar, mensagemErro, SENHA_MIN, campoTexto, campoNumero } from "./ui.js?v=20261129e";
-import { sb, sessao, preferencias, salvarPreferencias, linkRecebido } from "./estado.js?v=20261129e";
-import { telaReceitas, telaEditor, haAlteracoes } from "./receitas.js?v=20261129e";
-import { telaCadastros, CADASTROS, esquecerCatalogo, preCarregarCatalogo } from "./cadastros.js?v=20261129e";
-import { telaFerramentas } from "./ferramentas.js?v=20261129e";
-import { montarCasca, marcarMenu, fecharMenu } from "./menu.js?v=20261129e";
-import { icone } from "./icones.js?v=20261129e";
+import { el, $, limpar, preencher, avisar, mensagemErro, SENHA_MIN, campoTexto, campoNumero } from "./ui.js?v=20261129f";
+import { sb, sessao, preferencias, salvarPreferencias, linkRecebido } from "./estado.js?v=20261129f";
+import { telaReceitas, telaEditor, haAlteracoes, podeSairDoEditor } from "./receitas.js?v=20261129f";
+import { telaCadastros, CADASTROS, esquecerCatalogo, preCarregarCatalogo } from "./cadastros.js?v=20261129f";
+import { telaFerramentas } from "./ferramentas.js?v=20261129f";
+import { montarCasca, marcarMenu, fecharMenu } from "./menu.js?v=20261129f";
+import { icone } from "./icones.js?v=20261129f";
 
 // ---------- estrutura ----------
 const raiz = () => $("#app");
@@ -183,7 +183,7 @@ function telaDefinirSenha(tipo) {
 }
 
 async function sair() {
-  if (haAlteracoes() && !window.confirm("Há alterações não salvas. Sair mesmo assim?")) return;
+  if (!(await podeSairDoEditor())) return;
   fecharMenu();
   await sb.auth.signOut();
 }
@@ -361,15 +361,21 @@ async function rotear() {
   }
 }
 
+// Sair da receita com alteração pendente (‹, menu, voltar do aparelho): o endereço volta para a receita enquanto a
+// pessoa decide na janela do app (Salvar e sair · Sair sem salvar · Continuar editando); depois segue para o destino.
 let ultimoHash = location.hash;
-window.addEventListener("hashchange", () => {
-  if (haAlteracoes() && ultimoHash.startsWith("#/receita/") && !window.confirm("Há alterações não salvas na receita. Sair sem salvar?")) {
+window.addEventListener("hashchange", async () => {
+  const destino = location.hash;
+  if (haAlteracoes() && ultimoHash.startsWith("#/receita/")) {
     history.replaceState(null, "", ultimoHash);
+    if (!(await podeSairDoEditor())) return;
+    location.hash = destino;              // já sem pendência: o próximo hashchange abre a tela
     return;
   }
   ultimoHash = location.hash;
   rotear();
 });
+// Recarregar ou fechar a página: aqui só o navegador pode perguntar (o texto e os botões são dele).
 window.addEventListener("beforeunload", (e) => {
   if (haAlteracoes()) { e.preventDefault(); e.returnValue = ""; }
 });

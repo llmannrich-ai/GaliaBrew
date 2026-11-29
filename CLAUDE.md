@@ -137,10 +137,25 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Lista de receitas, botão "Públicas" (28/11/2026, pedido do responsável; era "Públicas de outros"): mostra TODAS as
   receitas públicas, as do próprio usuário também (selo "minha"; as dos outros sem selo). Em "Minhas" segue o selo
   "pública". Teste "toque: Públicas lista as públicas de todos..." (captura `p6f2-celular-publicas`).
+- Salvar e sair com alteração pendente (29/11/2026, bug relatado pelo responsável: "o aviso de sair sem salvar aparece
+  mesmo depois de tocar em Salvar"). Causa: o Salvar falhava na validação (ex.: levedura sem nome, caso real das
+  receitas nº 20 e 64 importadas) e a mensagem ficava só no topo da página, fora da vista com a tela rolada; a receita
+  seguia "não salva" e o `window.confirm` do navegador aparecia ao sair. Agora: `salvar()` devolve se gravou; quando não
+  grava abre a janela do app "A receita não foi salva" (`naoSalvou`: lista do que falta, cada item e "Corrigir" levam à
+  seção pelo `irParaSecao`, que a marca com contorno de erro; nome = campo do nome ou Informações; erro do servidor =
+  "Tentar de novo"). `validar` devolve `{ texto, secao }`. Sair da receita (‹, menu, voltar do aparelho, Sair da conta)
+  com pendência = `podeSairDoEditor()` (receitas.js): janela "Salvar antes de sair?" com Salvar e sair · Sair sem salvar
+  · Continuar editando; o hashchange do app.js volta o endereço para a receita enquanto a pessoa decide. Janela genérica
+  `decidir()` no ui.js (`dialog.decisao`, botões empilhados de 48 px). O confirm do navegador ficou só no
+  `beforeunload` (recarregar/fechar a página: só o navegador pode perguntar). Gravar duas vezes seguidas é barrado
+  (`gravando`); mudança feita durante a gravação continua pendente. Roleta: roda que assenta depois de fechada não grava
+  mais (lia 0 fora da página). Teste do navegador: "salvar sem nome, com a tela rolada...", "‹ com alteração pendente...",
+  "nenhum confirm do navegador..." (capturas `p6h2-celular-nao-salvou`, `p6h3-celular-sair-sem-salvar`); nos testes,
+  `responderSaida(pg)` toca "Sair sem salvar" onde antes se aceitava o confirm.
 - Receita de outro usuário (pública) abre só para leitura; "Duplicar para mim" grava cópia nova, privada, sem a
   ligação com cadastro/equipamento que a pessoa não enxerga (os dados copiados vão junto).
 - Teste no navegador: `node portal/testes/navegador.cjs` (Chromium + Supabase simulado em memória + CSP do _headers;
-  504 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
+  509 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
   cartão em 1024/1280/1366/1440 px), cadastros com vírgula, busca (acento, teclado, sem filtros, recentes, 901 leveduras), ±/setas,
   arrastar e mover pelo teclado, detalhes/remover, desfazer/refazer, chegar à OG/IBU, sem cadeado, referência, barra vital x calculos.js, estados do estilo, diferença após
   mudança, barra à vista com a página rolada (1366 px e celular 390 px), tablet 1024 px, modo escuro, salvar/reabrir,
@@ -219,7 +234,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261129e.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261129f.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e ilustração do responsável no pé (ver "Arte do pé do menu"). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura

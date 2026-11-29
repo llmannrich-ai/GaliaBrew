@@ -3,8 +3,8 @@
 // mudando enquanto a roda gira). Cada roda é uma lista com rolagem nativa e "scroll-snap" (inércia do próprio
 // aparelho); o item no meio é o escolhido. O valor vai para o campo AO VIVO; "Cancelar" (ou Esc) volta ao de antes;
 // "OK", tocar fora ou Enter confirmam. "Digitar" fecha a roleta e abre o teclado no próprio campo.
-import { el, numeroBR } from "./ui.js?v=20261129e";
-import { rodasDaFaixa, valorDasRodas, valorInicial, indicesDoValor } from "./faixas.js?v=20261129e";
+import { el, numeroBR } from "./ui.js?v=20261129f";
+import { rodasDaFaixa, valorDasRodas, valorInicial, indicesDoValor } from "./faixas.js?v=20261129f";
 
 const ALTURA = 44;                 // altura de um item (alvo de toque); a roda mostra 5 (2 acima, 2 abaixo)
 let atual = null;                  // roleta aberta: { fechar(confirmar) }
@@ -27,6 +27,9 @@ export function abrirRoleta({ campo, faixa, valor, casas = 2, unidade = "", rotu
   const valorTxt = el("strong", { class: "roleta-valor", "aria-live": "polite" });
   const mostrar = () => { valorTxt.textContent = `${numeroBR(escolhido, casas)}${unidade ? " " + unidade : ""}`; };
   const aplicar = () => {
+    // Roda que termina de assentar depois de a roleta fechar (ex.: tocar em Salvar logo após girar) não grava nada:
+    // a roda já saiu da página e leria 0, marcando a receita como alterada depois de salva.
+    if (atual?.folha !== folha) return;
     const v = valorDasRodas(faixa, rodas, indices);
     // Bateu no mínimo/máximo (ex.: malte 0 | ,05 → 100 g): as rodas voltam para mostrar o valor que valeu.
     const certos = indicesDoValor(rodas, v);

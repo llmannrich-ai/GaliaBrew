@@ -1,24 +1,51 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261129e";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261129e";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "./faixas.js?v=20261129e";
-import { sb, sessao, preferencias } from "./estado.js?v=20261129e";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261129e";
-import { abrirBusca } from "./busca.js?v=20261129e";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261129e";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261129e";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261129e";
-import * as O from "./opcoes.js?v=20261129e";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261129e";
-import { icone } from "./icones.js?v=20261129e";
-import { abrirMenu } from "./menu.js?v=20261129e";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261129e";
-import { abrirRelatorio } from "./relatorio.js?v=20261129e";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261129e";
-import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261129e";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261129f";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261129f";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "./faixas.js?v=20261129f";
+import { sb, sessao, preferencias } from "./estado.js?v=20261129f";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261129f";
+import { abrirBusca } from "./busca.js?v=20261129f";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261129f";
+import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261129f";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261129f";
+import * as O from "./opcoes.js?v=20261129f";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261129f";
+import { icone } from "./icones.js?v=20261129f";
+import { abrirMenu } from "./menu.js?v=20261129f";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261129f";
+import { abrirRelatorio } from "./relatorio.js?v=20261129f";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261129f";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261129f";
 
-const editor = { sujo: false };
+// sujo = há alteração não salva; salvar = a gravação do editor aberto (null fora dele ou na só leitura).
+const editor = { sujo: false, salvar: null };
 export const haAlteracoes = () => editor.sujo;
+
+/**
+ * Pode sair da receita? Sem alteração pendente, sim. Com alteração, a janela do app (29/11/2026; antes era o
+ * window.confirm do navegador, só com "Cancelar/OK"): Salvar e sair · Sair sem salvar · Continuar editando.
+ * Devolve true se a pessoa pode seguir para a outra tela (gravou ou descartou).
+ */
+let perguntaSaida = null;
+export function podeSairDoEditor() {
+  if (!editor.sujo) return Promise.resolve(true);
+  perguntaSaida ??= (async () => {
+    const escolha = await decidir({
+      titulo: "Salvar antes de sair?",
+      texto: "Esta receita tem alterações que ainda não foram salvas.",
+      classe: "sair-receita",
+      opcoes: [
+        editor.salvar ? { valor: "salvar", texto: "Salvar e sair", tipo: "principal" } : null,
+        { valor: "descartar", texto: "Sair sem salvar", tipo: "secundario perigo-texto" },
+        { valor: "ficar", texto: "Continuar editando", tipo: "secundario" },
+      ].filter(Boolean),
+    });
+    if (escolha === "descartar") { editor.sujo = false; return true; }
+    if (escolha === "salvar") return editor.salvar({ navegar: false });
+    return false;
+  })().finally(() => { perguntaSaida = null; });
+  return perguntaSaida;
+}
 
 const PARTES = "receita_fermentaveis(*), receita_lupulos(*), receita_leveduras(*), receita_outros(*), receita_mostura_passos(*), receita_fermentacao_passos(*)";
 
@@ -27,6 +54,7 @@ const PARTES = "receita_fermentaveis(*), receita_lupulos(*), receita_leveduras(*
 // =====================================================================================================
 export async function telaReceitas(conteudo) {
   editor.sujo = false;
+  editor.salvar = null;
   const filtro = { quais: "minhas", texto: "" };
   const corpo = el("div", { class: "tabela-rolagem" }, carregando("Carregando as receitas…"));
   // Topo da página principal (25/11/2026, pedido do responsável): logo "Gália" grande, centrada, sobre o fundo do tema,
@@ -182,6 +210,7 @@ async function carregarReceita(id) {
 /** Rotas: #/receita/<id>, #/receita/nova (em branco) e #/receita/nova/<id da receita de origem>. */
 export async function telaEditor(conteudo, id, origemId) {
   editor.sujo = false;
+  editor.salvar = null;
   preencher(conteudo, carregando(id && id !== "nova" ? "Abrindo a receita…" : "Preparando a receita…"));
   if (id === "importar") return telaImportada(conteudo);
   const nova = !id || id === "nova";
@@ -283,7 +312,7 @@ function escolherImportacao(lista, nomeArquivo, existentes, recarregar) {
     for (const imp of escolhidas) {
       botao.textContent = `Importando ${feitas + falhas.length + 1} de ${escolhidas.length}…`;
       const r = receitaImportada(imp, estilos);
-      const problemas = validar(r);
+      const problemas = validar(r).map((x) => x.texto);
       const { error } = problemas.length ? { error: problemas.join(" ") } : await sb.rpc("salvar_receita", { p: montarPayload(r, calcularReceita(r)) });
       if (error) falhas.push(`${r.nome}: ${typeof error === "string" ? error : mensagemErro(error)}`);
       else feitas++;
@@ -828,25 +857,87 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
     for (const b of [botaoSalvar, botaoSalvarApp]) b.classList.toggle("pendente", editor.sujo);
   }
 
-  async function salvar() {
+  /**
+   * Grava a receita; devolve true se gravou. Quando não grava (falta preencher algo ou o servidor recusou), a janela
+   * "A receita não foi salva" diz o porquê e leva até a parte a corrigir. Antes (até 29/11/2026) a mensagem ficava
+   * só no topo da página, fora da vista com a tela rolada: o Salvar parecia não fazer nada e, ao sair, o navegador
+   * avisava de alterações não salvas. navegar: false = não abre a receita gravada ("Salvar e sair" vai para outra tela).
+   */
+  let gravando = false;
+  async function salvar({ navegar = true } = {}) {
+    if (gravando) return false;               // dois toques no Salvar não gravam duas vezes (receita nova = 2 cópias)
     msg.textContent = "";
     const problemas = validar(r);
     if (problemas.length) {
-      msg.textContent = problemas.join(" ");
-      if (ficha && !String(r.nome ?? "").trim() && !nomeInput.checkVisibility()) abrirInformacoes({ focoNome: true });
-      return;
+      msg.textContent = problemas.map((x) => x.texto).join(" ");
+      naoSalvou(problemas);
+      return false;
     }
-    const res = calcularReceita(r);
-    const p = montarPayload(r, res);
-    botaoSalvar.disabled = botaoSalvarApp.disabled = true;
-    const { data, error } = await sb.rpc("salvar_receita", { p });
-    botaoSalvar.disabled = botaoSalvarApp.disabled = false;
-    if (error) { msg.textContent = mensagemErro(error); return; }
-    editor.sujo = false;
+    const gravada = JSON.stringify(r);        // o que vai ao banco (mudança feita durante a gravação continua pendente)
+    const p = montarPayload(r, calcularReceita(r));
+    gravando = true;
+    for (const b of [botaoSalvar, botaoSalvarApp]) { b.disabled = true; b.setAttribute("aria-busy", "true"); }
+    let resposta;
+    try { resposta = await sb.rpc("salvar_receita", { p }); } catch (e) { resposta = { error: e }; }
+    gravando = false;
+    for (const b of [botaoSalvar, botaoSalvarApp]) { b.disabled = false; b.removeAttribute("aria-busy"); }
+    const { data, error } = resposta;
+    if (error) {
+      msg.textContent = mensagemErro(error);
+      return (await naoSalvou([{ texto: mensagemErro(error) }], { podeTentar: true })) ? salvar({ navegar }) : false;
+    }
+    editor.sujo = JSON.stringify(r) !== gravada;    // antes de pôr o id (receita nova ganha id agora)
+    r.id = data;
     marcarPendente();
     avisar("Receita salva.");
-    r.id = data;
-    if (location.hash !== `#/receita/${data}`) location.hash = `#/receita/${data}`;   // recarrega o editor
+    if (navegar && location.hash !== `#/receita/${data}`) location.hash = `#/receita/${data}`;   // recarrega o editor
+    return true;
+  }
+  editor.salvar = leitura ? null : salvar;
+
+  /**
+   * Janela "A receita não foi salva": a lista do que falta, cada item tocável leva à seção dele (e "Corrigir" ao 1º).
+   * Erro do servidor (sem seção): "Tentar de novo" devolve true.
+   */
+  async function naoSalvou(problemas, { podeTentar = false } = {}) {
+    const comSecao = problemas.filter((x) => x.secao);
+    const escolha = await decidir({
+      titulo: "A receita não foi salva",
+      texto: podeTentar ? "O servidor não aceitou a gravação. Suas alterações continuam aqui." : "Falta corrigir:",
+      classe: "nao-salvou",
+      conteudo: (fechar) => el("ul", { class: "decisao-lista" }, problemas.map((x) => el("li", {},
+        x.secao
+          ? el("button", { type: "button", class: "decisao-item", on: { click: () => fechar(`ir:${x.secao}`) } },
+            el("span", { text: x.texto }), el("span", { class: "decisao-ir", "aria-hidden": "true", text: "›" }))
+          : el("span", { class: "decisao-item", text: x.texto })))),
+      opcoes: podeTentar
+        ? [{ valor: "tentar", texto: "Tentar de novo", tipo: "principal" }, { valor: "fechar", texto: "Fechar" }]
+        : comSecao.length ? [{ valor: `ir:${comSecao[0].secao}`, texto: "Corrigir", tipo: "principal" }] : [{ valor: "fechar", texto: "Entendi", tipo: "principal" }],
+    });
+    if (escolha?.startsWith("ir:")) irParaSecao(escolha.slice(3));
+    return escolha === "tentar";
+  }
+  /** Leva a tela à seção (abaixo das barras presas no topo) e a marca por 2,5 s; "nome" = o campo do nome. */
+  function irParaSecao(secao) {
+    if (secao === "nome") {
+      if (!nomeInput.checkVisibility()) { abrirInformacoes({ focoNome: true }); return; }
+      nomeInput.scrollIntoView({ block: "center", behavior: "instant" });
+      nomeInput.focus({ preventScroll: true });
+      return;
+    }
+    const sec = conteudo.querySelector(`section[data-secao="${secao}"]`);
+    if (!sec) return;
+    const presas = [...document.querySelectorAll(".barra-app, .vital:not(.no-topo):not(.com-teclado)")]
+      .map((n) => n.getBoundingClientRect()).filter((b) => b.height && b.top < 8);
+    const topo = Math.max(0, ...presas.map((b) => b.bottom));
+    window.scrollTo({ top: Math.max(0, sec.getBoundingClientRect().top + window.scrollY - topo - 8), behavior: "instant" });
+    sec.classList.remove("com-problema");
+    void sec.offsetWidth;                     // reinicia a animação se a mesma seção for marcada de novo
+    sec.classList.add("com-problema");
+    setTimeout(() => sec.classList.remove("com-problema"), 2600);
+    const alvo = sec.querySelector("h3, summary") ?? sec;
+    if (!alvo.hasAttribute("tabindex")) alvo.setAttribute("tabindex", "-1");
+    alvo.focus({ preventScroll: true });      // leitor de tela anuncia a seção
   }
 
   const acoes = el("div", { class: "acoes-receita" },
@@ -2459,29 +2550,34 @@ function painelPriming(res, linha) {
   ];
 }
 
+/**
+ * Problemas que impedem gravar: [{ texto, secao }]. `secao` = data-secao da parte do editor onde se corrige ("nome" =
+ * o nome da receita), para a janela "A receita não foi salva" levar a pessoa até lá.
+ */
 function validar(r) {
   const p = [];
-  if (!String(r.nome ?? "").trim()) p.push("Dê um nome à receita.");
-  if (!(r.volume_lote_l > 0)) p.push("Volume no fermentador deve ser maior que zero.");
-  if (r.lote_numero != null && !(Number.isInteger(r.lote_numero) && r.lote_numero > 0)) p.push("Nº do lote: número inteiro maior que zero.");
+  const ponha = (secao, texto) => p.push({ secao, texto });
+  if (!String(r.nome ?? "").trim()) ponha("nome", "Dê um nome à receita.");
+  if (!(r.volume_lote_l > 0)) ponha("parametros", "Volume no fermentador deve ser maior que zero.");
+  if (r.lote_numero != null && !(Number.isInteger(r.lote_numero) && r.lote_numero > 0)) ponha("brassagem", "Nº do lote: número inteiro maior que zero.");
   for (const [k, rot] of [["og_medida", "OG medida"], ["fg_medida", "FG medida"]]) {
-    if (r[k] != null && !(r[k] >= 0.98 && r[k] <= 1.2)) p.push(`${rot}: use densidade como 1,050 (ou 1050, ou 50).`);
+    if (r[k] != null && !(r[k] >= 0.98 && r[k] <= 1.2)) ponha("brassagem", `${rot}: use densidade como 1,050 (ou 1050, ou 50).`);
   }
-  if (r.volume_final_l != null && !(r.volume_final_l > 0)) p.push("Volume real deve ser maior que zero.");
-  if (r.co2_alvo_vol != null && !(r.co2_alvo_vol > 0 && r.co2_alvo_vol <= 6)) p.push("CO₂ desejado: entre 0 e 6 volumes (ex.: 2,4).");
-  if (r.agua_diluicao_pct != null && !(r.agua_diluicao_pct >= 0 && r.agua_diluicao_pct <= 100)) p.push("Diluição: de 0 a 100%.");
-  if (r.agua_mostura_l != null && !(r.agua_mostura_l > 0 && r.agua_mostura_l <= 1000)) p.push("Água da mostura: maior que zero (ou deixe vazio para usar a sugestão).");
-  if (r.agua_lavagem_l != null && !(r.agua_lavagem_l >= 0 && r.agua_lavagem_l <= 1000)) p.push("Água de lavagem: zero ou mais (0 = sem lavagem; vazio = sugestão).");
-  if (r.agua_lavagem_l === 0 && (r.sais ?? []).some((x) => etapaSal(x) === "LAVAGEM")) p.push("Há sais na lavagem, mas a água de lavagem está em 0 L.");
-  if ((r.sais ?? []).some((x) => !x.sal || !(x.gramas > 0))) p.push("Sais: escolha o sal e os gramas (> 0).");
-  if ((r.acidos ?? []).some((x) => !x.acido || !(x.ml > 0))) p.push("Ácidos: escolha o ácido e os mL (> 0).");
+  if (r.volume_final_l != null && !(r.volume_final_l > 0)) ponha("brassagem", "Volume real deve ser maior que zero.");
+  if (r.co2_alvo_vol != null && !(r.co2_alvo_vol > 0 && r.co2_alvo_vol <= 6)) ponha("brassagem", "CO₂ desejado: entre 0 e 6 volumes (ex.: 2,4).");
+  if (r.agua_diluicao_pct != null && !(r.agua_diluicao_pct >= 0 && r.agua_diluicao_pct <= 100)) ponha("agua", "Diluição: de 0 a 100%.");
+  if (r.agua_mostura_l != null && !(r.agua_mostura_l > 0 && r.agua_mostura_l <= 1000)) ponha("agua", "Água da mostura: maior que zero (ou deixe vazio para usar a sugestão).");
+  if (r.agua_lavagem_l != null && !(r.agua_lavagem_l >= 0 && r.agua_lavagem_l <= 1000)) ponha("agua", "Água de lavagem: zero ou mais (0 = sem lavagem; vazio = sugestão).");
+  if (r.agua_lavagem_l === 0 && (r.sais ?? []).some((x) => etapaSal(x) === "LAVAGEM")) ponha("agua", "Há sais na lavagem, mas a água de lavagem está em 0 L.");
+  if ((r.sais ?? []).some((x) => !x.sal || !(x.gramas > 0))) ponha("agua", "Sais: escolha o sal e os gramas (> 0).");
+  if ((r.acidos ?? []).some((x) => !x.acido || !(x.ml > 0))) ponha("agua", "Ácidos: escolha o ácido e os mL (> 0).");
   const falta = (lista, teste) => lista.some((x) => !teste(x));
-  if (falta(r.fermentaveis, (f) => String(f.nome ?? "").trim() && f.quantidade_kg > 0 && f.rendimento_pct != null && f.cor_srm != null)) p.push("Fermentáveis: preencha nome, quantidade (> 0), rendimento e cor.");
-  if (falta(r.lupulos, (h) => String(h.nome ?? "").trim() && h.quantidade_g > 0 && h.alfa_pct != null && (h.etapa !== "FERVURA" || h.tempo_min != null))) p.push("Lúpulos: preencha nome, quantidade (> 0), alfa e o tempo na fervura.");
-  if (falta(r.leveduras, (y) => String(y.nome ?? "").trim() && (y.quantidade == null || y.quantidade > 0))) p.push("Leveduras: preencha o nome.");
-  if (falta(r.outros, (o) => String(o.nome ?? "").trim() && o.quantidade > 0)) p.push("Outros: preencha nome e quantidade (> 0).");
-  if (falta(r.mostura, (m) => m.temperatura_c != null && m.tempo_min != null)) p.push("Mostura: preencha temperatura e tempo de cada passo.");
-  if (falta(r.fermentacao, (f) => String(f.nome ?? "").trim() && f.temperatura_c != null && f.dias != null)) p.push("Fermentação: escolha o passo e preencha temperatura e dias.");
+  if (falta(r.fermentaveis, (f) => String(f.nome ?? "").trim() && f.quantidade_kg > 0 && f.rendimento_pct != null && f.cor_srm != null)) ponha("fermentaveis", "Fermentáveis: preencha nome, quantidade (> 0), rendimento e cor.");
+  if (falta(r.lupulos, (h) => String(h.nome ?? "").trim() && h.quantidade_g > 0 && h.alfa_pct != null && (h.etapa !== "FERVURA" || h.tempo_min != null))) ponha("lupulos", "Lúpulos: preencha nome, quantidade (> 0), alfa e o tempo na fervura.");
+  if (falta(r.leveduras, (y) => String(y.nome ?? "").trim() && (y.quantidade == null || y.quantidade > 0))) ponha("leveduras", "Leveduras: preencha o nome.");
+  if (falta(r.outros, (o) => String(o.nome ?? "").trim() && o.quantidade > 0)) ponha("outros", "Outros: preencha nome e quantidade (> 0).");
+  if (falta(r.mostura, (m) => m.temperatura_c != null && m.tempo_min != null)) ponha("mostura", "Mostura: preencha temperatura e tempo de cada passo.");
+  if (falta(r.fermentacao, (f) => String(f.nome ?? "").trim() && f.temperatura_c != null && f.dias != null)) ponha("fermentacao", "Fermentação: escolha o passo e preencha temperatura e dias.");
   return p;
 }
 
