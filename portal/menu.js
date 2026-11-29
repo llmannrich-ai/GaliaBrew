@@ -1,8 +1,8 @@
 // menu.js — menu lateral do portal: recolhível no computador, gaveta no celular.
 // Ícones do icones.js; marca = logo "Gália" (menu de ícones: o livro da logo); arte do pé = ilustração do responsável por tema.
-import { el } from "./ui.js?v=20261129c";
-import { sessao, preferencias, salvarPreferencias } from "./estado.js?v=20261129c";
-import { icone } from "./icones.js?v=20261129c";
+import { el } from "./ui.js?v=20261129d";
+import { sessao, preferencias, salvarPreferencias } from "./estado.js?v=20261129d";
+import { icone } from "./icones.js?v=20261129d";
 
 const LARGURA_CELULAR = "(max-width: 959px)";
 const LARGURA_EDITOR_ESTREITO = 1180;

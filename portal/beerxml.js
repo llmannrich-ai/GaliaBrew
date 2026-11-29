@@ -5,7 +5,7 @@
 // (→ SRM), evaporação em % por hora. Os números do arquivo (OG, IBU, cor) ficam em extras.arquivo, para comparar.
 // Programas diferentes usam a eficiência e a umidade do malte de jeitos diferentes; quando o arquivo traz a OG
 // estimada, o leitor escolhe a combinação que reproduz essa OG (ver `calibrar`).
-import { calcularReceita, srmDeLovibond, sgDePlato } from "./calculos.js?v=20261129c";
+import { calcularReceita, srmDeLovibond, sgDePlato } from "./calculos.js?v=20261129d";
 
 // ---------------------------------------------------------------------------------------------------------------
 // XML mínimo (o BeerXML não usa atributos nem espaços de nome): árvore { nome, filhos, texto }.

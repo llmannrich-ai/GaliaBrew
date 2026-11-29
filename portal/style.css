@@ -1368,6 +1368,11 @@ button.fonte-passo:disabled { opacity: .35; cursor: default; }
   .vital.com-teclado .vital-grade { gap: .25rem; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .vital.com-teclado .vital-item[data-metrica="ph"] { display: none; }
   .vital.com-teclado .vital-val, .vital.com-teclado button.vital-val.ajustavel { font-size: calc(.875rem * var(--fs-numero)); letter-spacing: -.02em; }
+  /* Passo da fermentação em lista (29/11/2026): em 320 px "dias" vira "d" e a coluna encolhe, para "Secundária" caber no
+     seletor fechado ("Descanso de diacetil" corta no fim; a lista aberta e o layout Clean mostram o nome inteiro). */
+  [data-secao="fermentacao"] .tabela.editavel.passos-linha tr { grid-template-columns: 1.3rem minmax(0, 1fr) calc(4.1rem * var(--fs-texto)) calc(3.5rem * var(--fs-texto)) 2.75rem; gap: .1rem; }
+  [data-secao="fermentacao"] .tabela.editavel.passos-linha td[data-unidade="dias"]::after { content: "d"; }
+  [data-secao="fermentacao"] .tabela.editavel.passos-linha select { padding-left: .2rem; padding-right: .85rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2181,3 +2186,7 @@ button.agua-link:hover { background: none; border-color: transparent; color: var
   :root[data-fonte="grande"] .perfil-agua { font-size: calc(.82rem * min(var(--fs-texto), 1)); }
   :root[data-fonte="grande"] .perfil-agua th { font-size: calc(var(--t-rotulo) * min(var(--fs-rotulo), 1)); }
 }
+
+/* Passo da fermentação na janela do passo (Clean, 29/11/2026): o seletor ocupa a linha toda para "Descanso de diacetil"
+   caber inteiro; temperatura e dias ficam lado a lado embaixo. */
+.passo-janela .grade-form > label:has(select[aria-label="Passo da fermentação"]) { grid-column: 1 / -1; }
