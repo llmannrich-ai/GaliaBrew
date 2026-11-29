@@ -219,9 +219,9 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261129a.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261129b.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
-  ícones do `icones.js`, copo da marca do `vital.js` e arte de lúpulo e cevada em traço fino no pé (SVG no JS, sem
+  ícones do `icones.js`, copo da marca do `vital.js` e arte de lúpulo, espiga e livro no pé (ver "Arte do pé do menu"; SVG no JS, sem
   arquivo e sem style inline). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura
   no topo e o menu vira gaveta (fecha ao escolher, no véu ou com Esc; trava a rolagem enquanto aberta). `--topo-h` =
@@ -1055,3 +1055,13 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   kg → g, °L → SRM, acento ISO-8859-1, gesso), várias na janela (repetida desmarcada, grava só as marcadas), .bsmx e
   arquivo sem receita, 320 px. Capturas `p6f3` (importada), `p6f4` (janela), `p6f5` (320 px). Falta conferir no iPhone
   real a escolha do arquivo (app Arquivos) com um .xml do BeerSmith.
+
+## Arte do pé do menu (29/11/2026, pedido do responsável: "desenvolva a arte melhorada", a partir de uma ilustração dele)
+- O traço fino de lúpulo e cevada no pé do menu lateral/gaveta virou ilustração em vetor (`arte()` no menu.js), no espírito
+  da arte enviada: cone de lúpulo com brácteas pontudas sobrepostas (desenhadas de baixo para cima, preenchidas com
+  degradê `#arte-cone`; as da borda abrem para fora), 3 folhas com nervuras, gavinhas em espiral, vapor em S, espiga com 6
+  pares de grãos e barbas longas, bolhas, fitas afiladas (`faixa`: largura variável ao longo de uma cúbica) e o livro da
+  logo sobre a linha. Não usa a imagem enviada (fundo com franjas de recorte; não mudaria de cor com o tema).
+- Cores só das variáveis do menu (`--menu-cobre`, `--menu-fundo`, por classes `.linha .veio .barba .cheio .claro .cone
+  .cheio-forte` no style.css): vale nos 9 temas. Opacidade .6 (era .3). Até 300 px de altura, encolhe em tela baixa
+  (`flex: 0 1 300px; min-height: 0`). Teste "toque: arte nova no pé do menu..."; captura `p6f-celular-menu-arte`.

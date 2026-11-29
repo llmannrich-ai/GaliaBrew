@@ -331,7 +331,7 @@ const erros = [];
     "formulário do malte mostra a fonte dos dados e o link da ficha");
   await pagina.click('dialog button:has-text("Fechar")');
   const fontes = await pagina.evaluate(async () => {
-    const m = await import("./fontes.js?v=20261129a");
+    const m = await import("./fontes.js?v=20261129b");
     return [
       { extras: { fonte: "beer-analytics.com, CC BY-SA 4.0 (via Brewtarget)" } },
       { extras: { fonte: "fontes públicas (via Brewtarget)" } },
@@ -615,7 +615,7 @@ const erros = [];
 
   // Confere o painel com o calculos.js
   const esperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129a");
+    const m = await import("./calculos.js?v=20261129b");
     return m.calcularReceita({
       volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3, perda_tina_l: 0,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }],
@@ -683,7 +683,7 @@ const erros = [];
   const textoPainel = await pagina.textContent(".painel-lote");
   const textoAgua = await pagina.textContent("section:has(h3:text('Água'))");
   const esperadoAgua = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129a");
+    const m = await import("./calculos.js?v=20261129b");
     const litros = (rot) => Number(document.querySelector(".painel-lote").textContent.match(new RegExp(rot + "[^0-9]*?([0-9]+,[0-9]) L"))[1].replace(",", "."));
     const o = { sulfato_ppm: 10, cloreto_ppm: 15 };
     const mostura = m.perfilAgua({ origem: o, sais: [{ sal: "GESSO", gramas: 6 }], litros: litros("Água da mostura") }).ions;
@@ -705,7 +705,7 @@ const erros = [];
   await qtd.fill("5,3");
   await pagina.waitForSelector('.vital [data-metrica="og"] .vital-delta.visivel');
   const esperado53 = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129a");
+    const m = await import("./calculos.js?v=20261129b");
     const f = (kg) => m.calcularReceita({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" }] }).og;
     return Number(f(5.3).toFixed(3)) - Number(f(4.8).toFixed(3));
@@ -815,7 +815,7 @@ const erros = [];
   await pagina.click('dialog.alvo button:has-text("Aplicar")');
   const kgOG = Number((await qtd.inputValue()).replace(",", "."));
   const kgEsperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129a");
+    const m = await import("./calculos.js?v=20261129b");
     return m.ajustarParaOG({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }] }, 1.047).quantidades[0];
   });
@@ -1484,6 +1484,17 @@ const erros = [];
   verificar(ml && ml.src === "icones/logo-galia-escuro.png" && ml.visivel && ml.altura >= 60 && !ml.copo && ml.separado,
     `toque: menu com a logo "Gália" em creme, sem o copinho (${JSON.stringify(ml)})`);
   await cel.screenshot({ path: `${SAIDA}/p6f-celular-menu-logo.png` });
+  // Arte do pé do menu (29/11/2026): lúpulo com brácteas preenchidas, espiga e livro; acima do usuário, sem passar da gaveta.
+  const am = await cel.evaluate(() => {
+    const a = document.querySelector(".lateral .arte"), r = a.getBoundingClientRect(), q = document.querySelector(".lateral .quem").getBoundingClientRect();
+    const lat = document.querySelector(".lateral").getBoundingClientRect(), cone = a.querySelector(".cone");
+    return { alt: Math.round(r.height), acima: r.bottom <= q.top + 1, dentro: r.left >= lat.left && r.right <= lat.right + 1,
+      cone: a.querySelectorAll(".cone").length, preenchido: cone && getComputedStyle(cone).fill.startsWith("url("),
+      op: +getComputedStyle(a).opacity, ultimoNav: document.querySelector(".lateral nav a:last-child").getBoundingClientRect().bottom <= r.top };
+  });
+  verificar(am.alt >= 200 && am.acima && am.dentro && am.cone >= 20 && am.preenchido && am.op >= .5 && am.ultimoNav,
+    `toque: arte nova no pé do menu (lúpulo, espiga e livro) entre o menu e o usuário (${JSON.stringify(am)})`);
+  await cel.locator(".lateral .arte").screenshot({ path: `${SAIDA}/p6f-celular-menu-arte.png` });
   await cel.keyboard.press("Escape");
   await cel.waitForTimeout(350);
   await cel.emulateMedia({ colorScheme: "dark" });
