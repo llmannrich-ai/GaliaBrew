@@ -912,6 +912,29 @@ button.rel-compartilhar { flex: none; min-height: 2.75rem; gap: .45rem; padding:
 .rel-zoom-valor { min-width: 3.2rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
 .rel-info { flex: 1; min-width: 0; font-size: calc(var(--t-rotulo) * var(--fs-rotulo)); color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 dialog::backdrop { background: rgba(0, 0, 0, .5); }
+/* Janela de decisão (decidir() do ui.js, 29/11/2026): no lugar do confirm do navegador. Título, texto e botões
+   empilhados na largura toda (toque de 48 px), a ação recomendada em cima. Usada em "Salvar antes de sair?" e em
+   "A receita não foi salva" (lista do que falta; cada item leva à seção). */
+dialog.decisao { max-width: min(420px, calc(100vw - 2rem)); padding: 1.25rem 1.25rem 1rem; border: none; border-radius: 16px; box-shadow: var(--sombra-forte); }
+.decisao-titulo { margin: 0 0 .35rem; font-size: calc(var(--t-m) * var(--fs-titulo)); line-height: 1.25; }
+.decisao-texto { margin: 0; color: var(--suave); font-size: calc(var(--t-corpo) * var(--fs-texto)); line-height: 1.4; }
+.decisao-acoes { display: grid; gap: .5rem; margin-top: 1.1rem; }
+.decisao-acoes button { width: 100%; min-height: 3rem; justify-content: center; white-space: normal; font-size: calc(var(--t-corpo) * var(--fs-texto)); }
+button.perigo-texto, button.perigo-texto:hover { color: var(--erro); border-color: var(--erro); }
+.decisao-lista { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: .4rem; }
+.decisao-item {
+  display: flex; align-items: center; justify-content: space-between; gap: .6rem; width: 100%; min-height: 2.75rem;
+  padding: .55rem .75rem; border: 1px solid color-mix(in srgb, var(--erro) 40%, var(--cartao)); border-radius: 10px;
+  background: color-mix(in srgb, var(--erro) 7%, var(--cartao)); color: var(--tinta); text-align: left; white-space: normal;
+  font-weight: 500; font-size: calc(var(--t-p) * var(--fs-texto)); line-height: 1.35;
+}
+button.decisao-item:hover { background: color-mix(in srgb, var(--erro) 13%, var(--cartao)); border-color: var(--erro); }
+.decisao-ir { flex: none; color: var(--erro); font-size: calc(1.4rem * var(--fs-icone)); line-height: 1; }
+/* Seção levada à vista por "Corrigir": contorno na cor de erro que some sozinho. */
+section.com-problema { animation: com-problema 2.6s ease-out; }
+@keyframes com-problema { 0%, 65% { box-shadow: inset 0 0 0 3px var(--erro); } 100% { box-shadow: inset 0 0 0 3px transparent; } }
+@media (prefers-reduced-motion: reduce) { section.com-problema { animation: none; box-shadow: inset 0 0 0 3px var(--erro); } }
+button[aria-busy="true"] { cursor: progress; }
 dialog form { display: grid; gap: .9rem; }
 .acoes { display: flex; gap: .5rem; justify-content: flex-end; align-items: center; margin-top: .6rem; }
 #avisos { position: fixed; right: 1rem; bottom: 1rem; display: grid; gap: .5rem; z-index: 50; }

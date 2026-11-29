@@ -1,6 +1,6 @@
 // ui.js — utilidades de tela. Texto do usuário entra SEMPRE como texto (textContent), nunca como HTML.
-import { abrirRoleta } from "./roleta.js?v=20261129d";
-import { FAIXAS } from "./faixas.js?v=20261129d";
+import { abrirRoleta } from "./roleta.js?v=20261129e";
+import { FAIXAS } from "./faixas.js?v=20261129e";
 
 /** Cria um elemento. attrs: class, text, on: {evento: fn}, dataset, e demais atributos. Filhos: nós ou textos. */
 export function el(tag, attrs = {}, ...filhos) {
@@ -318,6 +318,37 @@ export function confirmar(texto, { ok = "Confirmar", perigo = false } = {}) {
     d.addEventListener("close", () => d.remove());
     document.body.append(d);
     d.showModal();
+  });
+}
+
+/**
+ * Janela de decisão do próprio app (29/11/2026: no lugar do window.confirm do navegador, que não segue o tema, não diz
+ * o que fazer e só tem "Cancelar/OK"). Título curto, texto opcional, conteúdo extra opcional (ex.: lista de problemas)
+ * e botões empilhados na largura toda no celular, na ordem dada (o 1º = a ação recomendada, recebe o foco).
+ * opcoes: [{ valor, texto, tipo: "principal" | "secundario" | "perigo" }]. Devolve o `valor` escolhido;
+ * Esc, toque no fundo ou `fechar()` (passado a `conteudo` quando é função) = null.
+ */
+let decisaoSeq = 0;
+export function decidir({ titulo, texto = "", conteudo = null, opcoes = [], classe = "" }) {
+  return new Promise((resolver) => {
+    let valor = null;
+    const id = `decisao-${++decisaoSeq}`;
+    const d = el("dialog", { class: `confirmar decisao ${classe}`.trim(), "aria-labelledby": `${id}-t`, "aria-describedby": texto ? `${id}-d` : null });
+    const fechar = (v = null) => { valor = v; d.close(); };
+    const botoes = opcoes.map((o) => el("button", {
+      type: "button", class: o.tipo === "principal" ? "" : o.tipo ?? "secundario", dataset: { valor: o.valor }, text: o.texto,
+      on: { click: () => fechar(o.valor) },
+    }));
+    preencher(d,
+      el("h2", { class: "decisao-titulo", id: `${id}-t`, text: titulo }),
+      texto ? el("p", { class: "decisao-texto", id: `${id}-d`, text: texto }) : null,
+      typeof conteudo === "function" ? conteudo(fechar) : conteudo,
+      el("div", { class: "decisao-acoes" }, botoes));
+    d.addEventListener("click", (e) => { if (e.target === d) fechar(null); });      // toque no fundo
+    d.addEventListener("close", () => { d.remove(); resolver(valor); });
+    document.body.append(d);
+    d.showModal();
+    botoes[0]?.focus({ preventScroll: true });
   });
 }
 
