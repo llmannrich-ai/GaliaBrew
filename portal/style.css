@@ -864,6 +864,19 @@ button.icone .ico, .app-voltar .ico { margin: 0; width: 1.35rem; height: 1.35rem
 .rc-sub { font-size: calc(.82rem * var(--fs-rotulo)); color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rc-numeros { font-size: calc(.82rem * var(--fs-rotulo)); font-weight: 600; font-variant-numeric: tabular-nums; }
 
+/* Importar BeerXML (28/11/2026): botão ao lado de "Nova receita" e janela de escolha quando o arquivo tem várias. */
+.receitas-acoes { display: flex; gap: .5rem; align-items: center; flex: none; }
+.importar-arquivo { font-size: calc(var(--t-p) * var(--fs-rotulo)); color: var(--suave); overflow-wrap: anywhere; }
+.importar-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.importar-lista li + li { border-top: 1px solid var(--linha); }
+label.importar-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; align-items: center; padding: .55rem 0; min-height: 2.75rem; cursor: pointer; }
+label.importar-item input[type="checkbox"] { width: 1.3rem; height: 1.3rem; margin: 0; }
+.importar-texto { display: grid; min-width: 0; gap: .1rem; }
+.importar-texto strong { overflow-wrap: anywhere; }
+.importar-texto .ing-sub { white-space: normal; }
+.importada .nota { margin: 0 0 .3rem; }
+.importada-numeros { font-variant-numeric: tabular-nums; }
+
 /* ---------- janelas e avisos ---------- */
 dialog { border: 1px solid var(--borda-campo); border-radius: var(--raio); padding: 1.2rem; background: var(--cartao); color: var(--tinta); max-width: min(760px, 95vw); width: 100%; }
 dialog.confirmar { max-width: 420px; }
@@ -2124,6 +2137,9 @@ button.agua-link:hover { background: none; border-color: transparent; color: var
 :root[data-fonte="grande"] .ing.ficha .ing-sub,
 :root[data-fonte="grande"] .agua-bloco .ph-rot { white-space: normal; }
 :root[data-fonte="grande"] .ficha-num .ing-dado { white-space: nowrap; }
+/* Lista de receitas: "Importar" e "Nova receita" descem para baixo do título quando não cabem ao lado. */
+:root[data-fonte="grande"] .titulo-linha:has(> .receitas-acoes) { flex-wrap: wrap; row-gap: .5rem; }
+:root[data-fonte="grande"] .receitas-acoes { flex: 0 1 auto; flex-wrap: wrap; max-width: 100%; }
 /* Tabela de 6 íons (Concentração final): como o perfil completo, para em 110% (senão os números encostam). */
 :root[data-fonte="grande"] .agua-total-tabela { font-size: calc(1rem * min(var(--fs-texto), 1.1)); }
 :root[data-fonte="grande"] .agua-total-tabela thead th { font-size: calc(.75rem * min(var(--fs-rotulo), 1.1)); }
