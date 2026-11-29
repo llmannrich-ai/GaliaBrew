@@ -331,7 +331,7 @@ const erros = [];
     "formulário do malte mostra a fonte dos dados e o link da ficha");
   await pagina.click('dialog button:has-text("Fechar")');
   const fontes = await pagina.evaluate(async () => {
-    const m = await import("./fontes.js?v=20261129b");
+    const m = await import("./fontes.js?v=20261129d");
     return [
       { extras: { fonte: "beer-analytics.com, CC BY-SA 4.0 (via Brewtarget)" } },
       { extras: { fonte: "fontes públicas (via Brewtarget)" } },
@@ -615,7 +615,7 @@ const erros = [];
 
   // Confere o painel com o calculos.js
   const esperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129b");
+    const m = await import("./calculos.js?v=20261129d");
     return m.calcularReceita({
       volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3, perda_tina_l: 0,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }],
@@ -683,7 +683,7 @@ const erros = [];
   const textoPainel = await pagina.textContent(".painel-lote");
   const textoAgua = await pagina.textContent("section:has(h3:text('Água'))");
   const esperadoAgua = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129b");
+    const m = await import("./calculos.js?v=20261129d");
     const litros = (rot) => Number(document.querySelector(".painel-lote").textContent.match(new RegExp(rot + "[^0-9]*?([0-9]+,[0-9]) L"))[1].replace(",", "."));
     const o = { sulfato_ppm: 10, cloreto_ppm: 15 };
     const mostura = m.perfilAgua({ origem: o, sais: [{ sal: "GESSO", gramas: 6 }], litros: litros("Água da mostura") }).ions;
@@ -705,7 +705,7 @@ const erros = [];
   await qtd.fill("5,3");
   await pagina.waitForSelector('.vital [data-metrica="og"] .vital-delta.visivel');
   const esperado53 = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129b");
+    const m = await import("./calculos.js?v=20261129d");
     const f = (kg) => m.calcularReceita({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" }] }).og;
     return Number(f(5.3).toFixed(3)) - Number(f(4.8).toFixed(3));
@@ -815,7 +815,7 @@ const erros = [];
   await pagina.click('dialog.alvo button:has-text("Aplicar")');
   const kgOG = Number((await qtd.inputValue()).replace(",", "."));
   const kgEsperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129b");
+    const m = await import("./calculos.js?v=20261129d");
     return m.ajustarParaOG({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }] }, 1.047).quantidades[0];
   });
@@ -1477,13 +1477,13 @@ const erros = [];
   verificar(await cel.getAttribute('meta[name="apple-mobile-web-app-status-bar-style"]', "content") === "default"
     && await cel.evaluate(() => document.querySelector('meta[name="theme-color"]').content.toLowerCase() === getComputedStyle(document.documentElement).getPropertyValue("--fundo").trim().toLowerCase()),
     "iPhone: barra de status padrão e theme-color = fundo da página do tema");
-  // ≡ maior (26/11/2026, pedido do responsável): 56 px de toque, ícone de 34 px, no meio da altura da logo, sem sair da tela.
+  // ≡ maior (29/11/2026, pedido do responsável; era 56/34 px): 64 px de toque, ícone de 40 px, no meio da altura da logo, sem sair da tela.
   const bm = await cel.evaluate(() => {
     const b = document.querySelector(".inicio-menu").getBoundingClientRect(), i = document.querySelector(".inicio-menu .ico").getBoundingClientRect();
     const l = [...document.querySelectorAll(".inicio-logo img")].find((n) => n.checkVisibility()).getBoundingClientRect();
     return { lado: Math.round(b.width), ico: Math.round(i.width), meio: Math.round(Math.abs((b.top + b.bottom) / 2 - (l.top + l.bottom) / 2)), esq: Math.round(i.left), separado: b.right <= l.left };
   });
-  verificar(bm.lado >= 54 && bm.ico >= 32 && bm.meio <= 2 && bm.esq >= 0 && bm.separado, `toque: ≡ do topo maior, no meio da logo e sem encostar nela (${JSON.stringify(bm)})`);
+  verificar(bm.lado >= 62 && bm.ico >= 38 && bm.meio <= 2 && bm.esq >= 0 && bm.separado, `toque: ≡ do topo maior, no meio da logo e sem encostar nela (${JSON.stringify(bm)})`);
   await cel.tap(".inicio-menu");
   await cel.waitForTimeout(350);
   verificar(await cel.evaluate(() => document.querySelector(".casca").classList.contains("menu-aberto") && document.querySelector(".inicio-menu").getAttribute("aria-expanded") === "true"),
@@ -1497,6 +1497,40 @@ const erros = [];
   verificar(ml && ml.src === "icones/logo-galia-escuro.png" && ml.visivel && ml.altura >= 60 && !ml.copo && ml.separado,
     `toque: menu com a logo "Gália" em creme, sem o copinho (${JSON.stringify(ml)})`);
   await cel.screenshot({ path: `${SAIDA}/p6f-celular-menu-logo.png` });
+  // Arte do pé do menu (29/11/2026): a ilustração do responsável, uma imagem por tema (todas existem e carregam),
+  // entre o menu e o usuário, sem passar da gaveta.
+  const am = await cel.evaluate(async () => {
+    const a = document.querySelector(".lateral .arte"), r = a.getBoundingClientRect(), q = document.querySelector(".lateral .quem").getBoundingClientRect();
+    const lat = document.querySelector(".lateral").getBoundingClientRect(), html = document.documentElement, antes = html.dataset.tema;
+    const urls = new Set();
+    for (const t of ["classico", "adega", "pilsen", "ipa", "red-ale", "stout", "black-ipa", "sol"]) {
+      html.dataset.tema = t;
+      urls.add(getComputedStyle(a).backgroundImage.match(/url\("?([^")]+)"?\)/)?.[1]);
+    }
+    html.dataset.tema = antes;
+    const carregam = await Promise.all([...urls].map((u) => new Promise((ok) => {
+      const i = new Image(); i.onload = () => ok(i.naturalWidth > 0 && i.naturalHeight > i.naturalWidth); i.onerror = () => ok(false); i.src = u;
+    })));
+    return { alt: Math.round(r.height), acima: r.bottom <= q.top + 1, dentro: r.left >= lat.left && r.right <= lat.right + 1,
+      imagens: urls.size, carregam: carregam.every(Boolean), ultimoNav: document.querySelector(".lateral nav a:last-child").getBoundingClientRect().bottom <= r.top };
+  });
+  verificar(am.alt >= 250 && am.acima && am.dentro && am.imagens === 6 && am.carregam && am.ultimoNav,
+    `toque: arte do responsável no pé do menu, uma imagem por cor de tema, entre o menu e o usuário (${JSON.stringify(am)})`);
+  await cel.locator(".lateral .arte").screenshot({ path: `${SAIDA}/p6f-celular-menu-arte.png` });
+  // Tela baixa (iPhone SE 1ª ger., 320 × 568) no tema Pilsen: a arte encolhe e continua entre o menu e o usuário.
+  await cel.setViewportSize({ width: 320, height: 568 });
+  const temaAntes = await cel.evaluate(() => { const a = document.documentElement.dataset.tema; document.documentElement.dataset.tema = "pilsen"; return a; });
+  await cel.waitForTimeout(300);
+  const ab = await cel.evaluate(() => {
+    const r = document.querySelector(".lateral .arte").getBoundingClientRect(), q = document.querySelector(".lateral .quem").getBoundingClientRect();
+    return { alt: Math.round(r.height), acima: r.bottom <= q.top + 1, ultimoNav: document.querySelector(".lateral nav a:last-child").getBoundingClientRect().bottom <= r.top,
+      pilsen: getComputedStyle(document.querySelector(".lateral .arte")).backgroundImage.includes("arte-menu-pilsen") };
+  });
+  verificar(ab.alt >= 60 && ab.acima && ab.ultimoNav && ab.pilsen, `toque 320 × 568: a arte do menu encolhe sem cobrir o menu nem o usuário (${JSON.stringify(ab)})`);
+  await cel.screenshot({ path: `${SAIDA}/p6f-celular-menu-arte-320-pilsen.png` });
+  await cel.evaluate((a) => { document.documentElement.dataset.tema = a; }, temaAntes);
+  await cel.setViewportSize({ width: 390, height: 844 });
+  await cel.waitForTimeout(200);
   await cel.keyboard.press("Escape");
   await cel.waitForTimeout(350);
   await cel.emulateMedia({ colorScheme: "dark" });
@@ -2407,12 +2441,13 @@ const erros = [];
   await cel.evaluate(() => window.scrollTo(0, 0));
   const bl = await cel.evaluate(() => {
     const b = document.querySelector(".barra-movel"), img = b.querySelector(".marca .marca-logo"), r = img?.getBoundingClientRect();
-    const m = b.querySelector(".abrir-menu").getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const m = b.querySelector(".abrir-menu").getBoundingClientRect(), mi = b.querySelector(".abrir-menu .ico").getBoundingClientRect(), rb = b.getBoundingClientRect();
     return img && { src: img.getAttribute("src"), carregada: img.complete && img.naturalWidth > 0, visivel: img.checkVisibility(), altura: Math.round(r.height),
-      dentro: r.top >= rb.top && r.bottom <= rb.bottom, separado: m.right <= r.left, texto: b.querySelector(".marca").textContent.trim(), copo: !!b.querySelector(".copo") };
+      dentro: r.top >= rb.top && r.bottom <= rb.bottom, separado: m.right <= r.left, menu: Math.round(m.width), menuIco: Math.round(mi.width), menuDentro: m.top >= rb.top && m.bottom <= rb.bottom && m.left >= 0, texto: b.querySelector(".marca").textContent.trim(), copo: !!b.querySelector(".copo") };
   });
-  verificar(bl && bl.src === "icones/logo-galia-escuro.png" && bl.visivel && bl.altura >= 36 && bl.altura <= 44 && bl.dentro && bl.separado && !bl.texto && !bl.copo,
-    `320 px: barra escura do perfil com a logo "Gália" em creme, sem copinho nem "GaliaBrew" (${JSON.stringify(bl)})`);
+  verificar(bl && bl.src === "icones/logo-galia-escuro.png" && bl.visivel && bl.altura >= 36 && bl.altura <= 44 && bl.dentro && bl.separado && !bl.texto && !bl.copo
+    && bl.menu >= 50 && bl.menuIco >= 28 && bl.menuDentro,
+    `320 px: barra escura do perfil com a logo "Gália" em creme, sem copinho nem "GaliaBrew", e o ≡ de 52 px (${JSON.stringify(bl)})`);
   await cel.screenshot({ path: `${SAIDA}/p6g-celular-320-barra-logo.png`, clip: { x: 0, y: 0, width: 320, height: 140 } });
   await cel.locator(".temas").first().evaluate((n) => n.scrollIntoView({ block: "start" }));
   await cel.screenshot({ path: `${SAIDA}/p6g-celular-320-temas.png` });

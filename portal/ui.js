@@ -1,6 +1,6 @@
 // ui.js — utilidades de tela. Texto do usuário entra SEMPRE como texto (textContent), nunca como HTML.
-import { abrirRoleta } from "./roleta.js?v=20261129b";
-import { FAIXAS } from "./faixas.js?v=20261129b";
+import { abrirRoleta } from "./roleta.js?v=20261129d";
+import { FAIXAS } from "./faixas.js?v=20261129d";
 
 /** Cria um elemento. attrs: class, text, on: {evento: fn}, dataset, e demais atributos. Filhos: nós ou textos. */
 export function el(tag, attrs = {}, ...filhos) {

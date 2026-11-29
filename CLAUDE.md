@@ -219,10 +219,9 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261129b.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261129d.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
-  ícones do `icones.js`, copo da marca do `vital.js` e arte de lúpulo e cevada em traço fino no pé (SVG no JS, sem
-  arquivo e sem style inline). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
+  ícones do `icones.js`, copo da marca do `vital.js` e ilustração do responsável no pé (ver "Arte do pé do menu"). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura
   no topo e o menu vira gaveta (fecha ao escolher, no véu ou com Esc; trava a rolagem enquanto aberta). `--topo-h` =
   altura da `barra-movel` (0 no computador). No editor do celular (≤ 640 px) a `barra-movel` some, como antes o topo.
@@ -872,7 +871,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   3 opções): GRANDE e centrada no topo da tela de Receitas (`header.inicio-topo` no `telaReceitas`; 5rem de altura desde 26/11/2026, era 7,5rem),
   sobre o fundo do tema. No celular (≤ 959 px) a `barra-movel` escura SOME nessa tela (`body.na-inicio`, posto pelo app.js)
   e o ≡ (`button.abrir-menu.inicio-menu`, chama `abrirMenu` do menu.js) fica no canto esquerdo, no meio da altura da logo
-  (26/11/2026: 56 px de toque, ícone de 34 px); no computador só a logo. Menu lateral/gaveta (26/11/2026, pedido do
+  (29/11/2026, pedido do responsável: 64 px de toque, ícone de 40 px; era 56/34; na `barra-movel` das outras telas 52 px e ícone de 30 px, era 44/24); no computador só a logo. Menu lateral/gaveta (26/11/2026, pedido do
   responsável): a marca é a logo em creme (`img.marca-logo` = `logo-galia-escuro.png`, 4rem; o menu é sempre escuro); só no
   menu de ícones (recolhido/960–1180 px) entra o livro da logo (27/11/2026; era o copinho). A `barra-movel` (barra escura das outras telas no
   celular) também mostra a logo em creme (`.barra-movel .marca-logo`, 2,5rem; 27/11/2026, pedido do responsável; teste
@@ -1065,3 +1064,16 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   kg → g, °L → SRM, acento ISO-8859-1, gesso), várias na janela (repetida desmarcada, grava só as marcadas), .bsmx e
   arquivo sem receita, 320 px. Capturas `p6f3` (importada), `p6f4` (janela), `p6f5` (320 px). Falta conferir no iPhone
   real a escolha do arquivo (app Arquivos) com um .xml do BeerSmith.
+
+## Arte do pé do menu (29/11/2026, pedido do responsável: aplicar a ILUSTRAÇÃO DELE, só adaptada aos temas e ao tamanho)
+- Uma 1ª versão redesenhada em SVG foi recusada no mesmo dia: usar a arte pronta (lúpulo, espiga, vapor, bolhas, livro).
+  Não redesenhar.
+- `div.arte` (menu.js) com `background-image` no style.css: `icones/arte-menu-<cor>.webp` (520 × 780, ~90 kB cada; só a
+  do tema em uso é baixada). Pilsen = a original dourada; classico (Clássico, Adega, Automático), ipa (IPA e Black IPA),
+  red-ale, stout e sol = recoloridas pelo tom (HSV: tom e saturação levados ao `--menu-cobre` do tema, brilho mantido).
+  Script fora do repositório (PIL: recorta a área com desenho + 12 px, reduz para 780 px de altura, recolore, WebP 78).
+  Tema novo com outra cor de menu = gerar a imagem dele e uma linha no style.css.
+- Até 380 px de altura, presa embaixo, `contain`; encolhe em tela baixa (`flex: 0 1 380px; min-height: 0`; 192 px em
+  320 × 568). Some no menu só de ícones (`display: none`, não baixa). Testes "toque: arte do responsável no pé do menu..."
+  (as 6 imagens existem e carregam) e "toque 320 × 568: a arte do menu encolhe..."; capturas `p6f-celular-menu-logo`,
+  `p6f-celular-menu-arte`, `p6f-celular-menu-arte-320-pilsen`.
