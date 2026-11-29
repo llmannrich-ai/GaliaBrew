@@ -1,21 +1,21 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261128h";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261128h";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo } from "./faixas.js?v=20261128h";
-import { sb, sessao, preferencias } from "./estado.js?v=20261128h";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261128h";
-import { abrirBusca } from "./busca.js?v=20261128h";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261128h";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261128h";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261128h";
-import * as O from "./opcoes.js?v=20261128h";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261128h";
-import { icone } from "./icones.js?v=20261128h";
-import { abrirMenu } from "./menu.js?v=20261128h";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261128h";
-import { abrirRelatorio } from "./relatorio.js?v=20261128h";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261128h";
-import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261128h";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261129a";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261129a";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo } from "./faixas.js?v=20261129a";
+import { sb, sessao, preferencias } from "./estado.js?v=20261129a";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261129a";
+import { abrirBusca } from "./busca.js?v=20261129a";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261129a";
+import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261129a";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261129a";
+import * as O from "./opcoes.js?v=20261129a";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261129a";
+import { icone } from "./icones.js?v=20261129a";
+import { abrirMenu } from "./menu.js?v=20261129a";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261129a";
+import { abrirRelatorio } from "./relatorio.js?v=20261129a";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261129a";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261129a";
 
 const editor = { sujo: false };
 export const haAlteracoes = () => editor.sujo;
@@ -966,6 +966,7 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
     const par = (rot, arq, aqui) => (arq != null ? `${rot} ${arq} → ${aqui}` : null);
     const comparar = [
       par("OG", a.og != null ? numeroBR(a.og, 3) : null, numeroBR(c.og, 3)),
+      par("FG", a.fg != null ? numeroBR(a.fg, 3) : null, numeroBR(c.fg, 3)),
       par("IBU", a.ibu != null ? numeroBR(a.ibu, 0) : null, numeroBR(c.ibu, 0)),
       par(O.unidadeCor(), a.cor_srm != null ? numeroBR(O.corParaTela(a.cor_srm), 0) : null, numeroBR(O.corParaTela(c.cor_srm), 0)),
     ].filter(Boolean);
@@ -973,6 +974,10 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
     return el("div", { class: "importada" },
       el("p", { class: "nota", text: `Importada de “${importada.arquivo}”. Confira e toque em Salvar.` }),
       comparar.length ? el("p", { class: "nota importada-numeros", text: `No arquivo → aqui: ${comparar.join(" · ")}` }) : null,
+      // Eficiência convertida (o BeerSmith conta no fermentador; aqui é no fim da fervura, antes da perda na panela).
+      a.eficiencia != null && Math.abs(a.eficiencia - r.eficiencia_pct) >= 0.5
+        ? el("p", { class: "nota importada-eficiencia", text: `Eficiência ${numeroBR(a.eficiencia, 0)}% no arquivo = ${numeroBR(r.eficiencia_pct, 0)}% aqui: o programa de origem conta a eficiência no fermentador; o GaliaBrew conta no fim da fervura, antes da perda na panela. A OG é a mesma.` }) : null,
+      !r.leveduras.length ? el("p", { class: "nota importada-levedura", text: "O arquivo não tem levedura: sem ela a FG fica igual à OG. Adicione em Leveduras." }) : null,
       est?.nome && !r.estilo_id ? el("p", { class: "nota", text: `Estilo “${est.nome}”${est.guia ? " (" + est.guia + ")" : ""} não está no catálogo: escolha no topo.` }) : null);
   }
 
