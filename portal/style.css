@@ -2168,4 +2168,7 @@ button.agua-link:hover { background: none; border-color: transparent; color: var
 @media (max-width: 360px) {
   :root[data-fonte="grande"] .param-resumo input.param-num { font-size: calc(var(--t-m) * min(var(--fs-numero), 1.1)); }
   :root[data-fonte="grande"] .param-resumo .param-valor .unidade { font-size: calc(var(--t-p) * min(var(--fs-rotulo), 1.1)); }
+  /* Perfil completo da água (7 colunas): em 320 px não cresce (a 110% passava da tela com a fonte do CI do GitHub). */
+  :root[data-fonte="grande"] .perfil-agua { font-size: calc(.82rem * min(var(--fs-texto), 1)); }
+  :root[data-fonte="grande"] .perfil-agua th { font-size: calc(var(--t-rotulo) * min(var(--fs-rotulo), 1)); }
 }

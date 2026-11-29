@@ -443,7 +443,8 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   quebram linha; no Completo (≤ 640 px) os números do malte/lúpulo descem para baixo da quantidade, etapa e tempo do
   lúpulo vão para a linha de baixo do nome e o passo da mostura/fermentação vira 2 linhas (tipo em cima, °C e tempo
   embaixo). Tabelas de 6-7 colunas de íons (Concentração final e Perfil completo) e os 3 números dos Parâmetros/
-  Brassagem em ≤ 360 px param em 110% (`min()`): acima disso não cabem em 320 px.
+  Brassagem em ≤ 360 px param em 110% (`min()`): acima disso não cabem em 320 px. O Perfil completo em ≤ 360 px não
+  cresce (100%): a 110% passava da tela com a fonte do CI do GitHub (mais larga que a daqui). Botões da lista quebram linha.
 - Teste do navegador (celular): 4 tipos em 100%, + nos títulos muda o h2 e a amostra na hora e fica salvo, vale após
   recarregar, máximo 150%, perfil/lista/receita (Clean e Completo) em 320 e 390 px a 150% sem rolagem lateral, "Voltar
   ao normal". Capturas `p7o` (perfil 390), `p7o2` (perfil 320), `p7o3-receita-<layout>-150-<largura>` (página inteira).
