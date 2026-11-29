@@ -140,7 +140,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Receita de outro usuário (pública) abre só para leitura; "Duplicar para mim" grava cópia nova, privada, sem a
   ligação com cadastro/equipamento que a pessoa não enxerga (os dados copiados vão junto).
 - Teste no navegador: `node portal/testes/navegador.cjs` (Chromium + Supabase simulado em memória + CSP do _headers;
-  491 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
+  500 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
   cartão em 1024/1280/1366/1440 px), cadastros com vírgula, busca (acento, teclado, sem filtros, recentes, 901 leveduras), ±/setas,
   arrastar e mover pelo teclado, detalhes/remover, desfazer/refazer, chegar à OG/IBU, sem cadeado, referência, barra vital x calculos.js, estados do estilo, diferença após
   mudança, barra à vista com a página rolada (1366 px e celular 390 px), tablet 1024 px, modo escuro, salvar/reabrir,
@@ -219,7 +219,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261129a.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261129b.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e arte de lúpulo e cevada em traço fino no pé (SVG no JS, sem
   arquivo e sem style inline). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
@@ -288,6 +288,16 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   "toque 320/390 px: cada passo da mostura/fermentação numa linha" (ordem, mesma altura, sem sobrepor, sem cortar texto);
   capturas `p6m-celular-mostura-320/390` (mostram as duas seções). Vale no layout Completo; no Clean (K4) a mostura e a
   fermentação usam a ficha (`resumo` no `secaoLista` → `secaoListaFicha`).
+- Passo da FERMENTAÇÃO em lista controlada (29/11/2026, pedido do responsável; sem migração): Primária, Secundária,
+  Terciária, Descanso de diacetil, Cold crash, Free rise (`PASSOS_FERMENTACAO` e `opcoesPassoFermentacao` no opcoes.js;
+  seletor `aria-label` "Passo da fermentação"). Não há coluna de tipo: o rótulo escolhido é gravado em `nome`. Nome antigo
+  fora da lista (no banco em 29/11/2026 só um "Bb"; os demais 184 passos já são Primária/Secundária/Terciária) aparece
+  como opção a mais só naquele passo e fica até ser trocado. "+" cria Primária 19 °C 14 dias (1º passo) ou Cold crash
+  2 °C 3 dias. Completo ≤ 360 px: "dias" vira "d"; "Descanso de diacetil" corta no seletor fechado do Completo (390 e
+  320 px); no Clean a ficha e a janela (Passo na linha toda) mostram inteiro. LIÇÃO: a 1ª versão (27/11/2026, commit
+  55aeb17, 4 opções) ficou na branch `claude/fervent-planck-8r6ysw` e nunca foi publicada; o responsável achou que tinha
+  sumido. Feito sem publicar = avisar. Testes "fermentação: ...", "toque 320/390 px: passo da fermentação..." e "clean: +
+  na fermentação..."; capturas `p6n-celular-fermentacao-320/390` e `p7h2-clean-passo-fermentacao`.
 - Rolagem só na vertical (23/11/2026, pedido do responsável: a tela podia ser arrastada para o lado): `html`/`body` com
   `overflow-x: clip` (o que passar da largura é cortado, sem criar área de rolagem; não atrapalha o `sticky`). A causa
   era a lista dos Cadastros, tabela larga demais no celular: até 640 px virou cartões (`.tabela.lista-cad`, nome em cima

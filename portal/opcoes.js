@@ -1,6 +1,6 @@
 // opcoes.js — listas de valores (iguais aos CHECK do banco) e conversão de cor para a tela.
-import { preferencias } from "./estado.js?v=20261129a";
-import { ebcDeSrm, srmDeEbc } from "./calculos.js?v=20261129a";
+import { preferencias } from "./estado.js?v=20261129b";
+import { ebcDeSrm, srmDeEbc } from "./calculos.js?v=20261129b";
 
 export const TIPO_FERMENTAVEL = [
   ["GRAO", "Grão / malte"], ["EXTRATO", "Extrato líquido"], ["EXTRATO_SECO", "Extrato seco"], ["ACUCAR", "Açúcar"],
@@ -46,6 +46,15 @@ export const numerosRampa = (passos) => { let n = 0; return passos.map((m) => (t
 export const rotuloPasso = (passos, i) => {
   const n = numerosRampa(passos)[i];
   return n ? `Rampa ${n}` : rotulo(TIPO_MOSTURA, tipoPasso(passos[i].tipo));
+};
+
+// Passo da fermentação (pedido do responsável; 1ª versão em 27/11/2026 ficou numa branch sem publicar, refeita em
+// 29/11/2026 com 6 tipos): lista controlada. Não há coluna de tipo: o rótulo escolhido é gravado em `nome` (sem migração).
+// Nome antigo fora da lista aparece como opção a mais SÓ nesse passo, para abrir e salvar sem mudar nada; trocado, some.
+export const PASSOS_FERMENTACAO = ["Primária", "Secundária", "Terciária", "Descanso de diacetil", "Cold crash", "Free rise"];
+export const opcoesPassoFermentacao = (nome) => {
+  const n = String(nome ?? "").trim(), lista = PASSOS_FERMENTACAO.map((p) => [p, p]);
+  return n && !PASSOS_FERMENTACAO.includes(n) ? [...lista, [n, n]] : lista;
 };
 
 // Explicação de cada volume (ícone ⓘ ao lado do campo). Mesmas regras de calculos.js.
