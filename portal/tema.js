@@ -24,6 +24,34 @@
     { id: "completo", nome: "Completo", descricao: "Como sempre: campos à vista, papel de parede por seção." },
     { id: "clean", nome: "Clean", descricao: "Ficha enxuta, tom sóbrio. Toque no número para mudar." },
   ];
+  // Tamanho do texto por tipo (28/11/2026, pedido do responsável): multiplicadores das variáveis --fs-* do style.css,
+  // de 1 (normal) a FONTE_MAX, gravados no style do <html> antes da 1ª pintura. Ficam em galiabrew.preferencias.fonte.
+  var TIPOS_FONTE = [
+    { id: "titulo", nome: "Títulos", descricao: "Telas, seções, janelas e o nome da receita.", exemplo: "Fermentáveis" },
+    { id: "texto", nome: "Texto e campos", descricao: "Nomes dos ingredientes, campos, botões e tabelas.", exemplo: "Malte Pilsner" },
+    { id: "rotulo", nome: "Rótulos e notas", descricao: "Rótulos dos campos, notas e dados secundários.", exemplo: "Grão · 3,5 EBC" },
+    { id: "numero", nome: "Números", descricao: "Barra de números, quantidades e totais.", exemplo: "1,048 · 5,2 kg" },
+  ];
+  var FONTE_MAX = 1.5;
+  var fonte = {};
+  function escalaValida(v) {
+    var n = Number(v);
+    if (!isFinite(n) || n <= 1) return 1;
+    return Math.min(FONTE_MAX, Math.round(n * 100) / 100);
+  }
+  function aplicarFonte(valores) {
+    valores = valores || {};
+    var raiz = document.documentElement, grande = false;
+    for (var i = 0; i < TIPOS_FONTE.length; i++) {
+      var id = TIPOS_FONTE[i].id;
+      fonte[id] = escalaValida(valores[id]);
+      raiz.style.setProperty("--fs-" + id, String(fonte[id]));
+      if (fonte[id] > 1) grande = true;
+    }
+    // Ajustes de layout que só valem com a letra aumentada (fim do style.css).
+    if (grande) raiz.setAttribute("data-fonte", "grande");
+    else raiz.removeAttribute("data-fonte");
+  }
   var escuroSistema = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
   function lerPreferencia(chave) {
@@ -39,6 +67,7 @@
   }
   var layout = LAYOUT_PADRAO;
   aplicarLayout(lerPreferencia("layout"));
+  aplicarFonte(lerPreferencia("fonte"));
   function achar(id) {
     var padrao = TEMAS[0];
     for (var i = 0; i < TEMAS.length; i++) {
@@ -85,5 +114,9 @@
     layouts: LAYOUTS,
     layout: function () { return layout; },
     aplicarLayout: aplicarLayout,
+    tiposFonte: TIPOS_FONTE,
+    fonteMax: FONTE_MAX,
+    fonte: function () { var c = {}; for (var k in fonte) c[k] = fonte[k]; return c; },
+    aplicarFonte: aplicarFonte,
   };
 })();

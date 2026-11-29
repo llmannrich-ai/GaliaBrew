@@ -93,7 +93,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Teste `supabase/testes/0001_rls.sql`: 18 verificações ok em 22/11/2026 (refeito após a 0002).
 
 ## Cálculos (`portal/calculos.js`, 22/11/2026, migração 0002)
-- Testes: `node --test portal/testes/*.test.mjs` (56 testes, com os do pdf.js, das faixas da roleta, do modulepreload, das imagens de abertura e do leitor de BeerXML). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
+- Testes: `node --test portal/testes/*.test.mjs` (58 testes, com os do pdf.js, das faixas da roleta, do modulepreload, das imagens de abertura, do leitor de BeerXML e do tamanho do texto). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
   de exemplo do banco padrão dele (`portal/testes/gabarito-brewtarget.json`; a Rauchbier ficou fora: o OG gravado lá
   não confere com os próprios ingredientes). IBU pela tabela de Tinseth; ABV pela tabela do HMRC.
 - Regras: açúcar = kg × rendimento × (1 − umidade); grão/adjunto na mostura leva a eficiência; extrato, açúcar, mel,
@@ -140,7 +140,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Receita de outro usuário (pública) abre só para leitura; "Duplicar para mim" grava cópia nova, privada, sem a
   ligação com cadastro/equipamento que a pessoa não enxerga (os dados copiados vão junto).
 - Teste no navegador: `node portal/testes/navegador.cjs` (Chromium + Supabase simulado em memória + CSP do _headers;
-  479 verificações: abertura, login, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
+  491 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
   cartão em 1024/1280/1366/1440 px), cadastros com vírgula, busca (acento, teclado, sem filtros, recentes, 901 leveduras), ±/setas,
   arrastar e mover pelo teclado, detalhes/remover, desfazer/refazer, chegar à OG/IBU, sem cadeado, referência, barra vital x calculos.js, estados do estilo, diferença após
   mudança, barra à vista com a página rolada (1366 px e celular 390 px), tablet 1024 px, modo escuro, salvar/reabrir,
@@ -219,7 +219,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261128h.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261129a.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e arte de lúpulo e cevada em traço fino no pé (SVG no JS, sem
   arquivo e sem style inline). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
@@ -426,6 +426,29 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   escuro, K2 topo/rolado); capturas `p7` (perfil), `p7a` (receita), `p7b` (roleta), `p7c` (320 px), `p7d` (escuro),
   `p7e` (números no topo), `p7f` (linha fina ao rolar), `p7g` (ações ao lado do nome), `p7h` (passo com roleta), `p7i` (levedura em linha),
   `p7j`/`p7j2` (Água: blocos e concentração final), `p7k` (+ da lavagem), `p7k2` (sal novo na roleta), `p7k3` (Água 320 px).
+
+## Tamanho do texto no perfil (28/11/2026, pedido do responsável; sem migração)
+- Meu perfil → "Tamanho do texto" (`secaoFonte` no app.js, abaixo de Aparência): 4 tipos, cada um com − N% + de 100% a
+  150% (passo 10%), descrição e uma amostra que cresce junto: Títulos (telas, seções, janelas, nome da receita), Texto e
+  campos (nomes, campos, botões, tabelas), Rótulos e notas (rótulos, notas, dados secundários), Números (barra de
+  números, quantidades, totais). "Voltar ao normal" apaga a escolha. Só aumenta (nada abaixo de 100%).
+- Escolha em `preferencias.fonte` = { titulo, texto, rotulo, numero } (localStorage: vale no aparelho). O `tema.js`
+  (`TIPOS_FONTE`, `FONTE_MAX` 1,5, `aplicarFonte`) grava `--fs-titulo/texto/rotulo/numero` no style do `<html>` antes da
+  1ª pintura (a CSP aceita: é CSSOM, não atributo style) e põe `data-fonte="grande"` quando algum passa de 100%.
+- REGRA DO CSS: todo `font-size` do style.css é `calc(<tamanho> * var(--fs-<tipo>))` (tipos: titulo, texto, rotulo,
+  numero, e icone, que fica sempre 1, para +, ×, ‹, ›, ⠿ em caixas de toque fixas). `portal/testes/fontes.test.mjs`
+  falha com font-size sem a variável. Caixa de número de largura fixa: largura também × `--fs-numero` (ex.: quantidade,
+  litros da água, colunas d1/d2 do malte/lúpulo); colunas dos passos × `--fs-texto`. No tamanho normal nada muda.
+- Ajustes só com a letra aumentada (`:root[data-fonte="grande"]`, fim do style.css): dado da ficha e rótulo do pH
+  quebram linha; no Completo (≤ 640 px) os números do malte/lúpulo descem para baixo da quantidade, etapa e tempo do
+  lúpulo vão para a linha de baixo do nome e o passo da mostura/fermentação vira 2 linhas (tipo em cima, °C e tempo
+  embaixo). Tabelas de 6-7 colunas de íons (Concentração final e Perfil completo) e os 3 números dos Parâmetros/
+  Brassagem em ≤ 360 px param em 110% (`min()`): acima disso não cabem em 320 px. O Perfil completo em ≤ 360 px não
+  cresce (100%): a 110% passava da tela com a fonte do CI do GitHub (mais larga que a daqui). Botões da lista quebram linha.
+- Teste do navegador (celular): 4 tipos em 100%, + nos títulos muda o h2 e a amostra na hora e fica salvo, vale após
+  recarregar, máximo 150%, perfil/lista/receita (Clean e Completo) em 320 e 390 px a 150% sem rolagem lateral, "Voltar
+  ao normal". Capturas `p7o` (perfil 390), `p7o2` (perfil 320), `p7o3-receita-<layout>-150-<largura>` (página inteira).
+  Sobreposição de texto não é conferida pelo teste: olhar as capturas `p7o3` ao mexer no layout. Falta conferir no iPhone.
 
 ## Padrão Pilsen + Clean (27/11/2026, pedido do responsável; só tema.js)
 - Quem abre o app sem escolha salva no aparelho começa no tema PILSEN e no layout CLEAN (`TEMA_PADRAO`/`LAYOUT_PADRAO` no

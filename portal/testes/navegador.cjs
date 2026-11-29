@@ -331,7 +331,7 @@ const erros = [];
     "formulário do malte mostra a fonte dos dados e o link da ficha");
   await pagina.click('dialog button:has-text("Fechar")');
   const fontes = await pagina.evaluate(async () => {
-    const m = await import("./fontes.js?v=20261128h");
+    const m = await import("./fontes.js?v=20261129a");
     return [
       { extras: { fonte: "beer-analytics.com, CC BY-SA 4.0 (via Brewtarget)" } },
       { extras: { fonte: "fontes públicas (via Brewtarget)" } },
@@ -615,7 +615,7 @@ const erros = [];
 
   // Confere o painel com o calculos.js
   const esperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261128h");
+    const m = await import("./calculos.js?v=20261129a");
     return m.calcularReceita({
       volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3, perda_tina_l: 0,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }],
@@ -683,7 +683,7 @@ const erros = [];
   const textoPainel = await pagina.textContent(".painel-lote");
   const textoAgua = await pagina.textContent("section:has(h3:text('Água'))");
   const esperadoAgua = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261128h");
+    const m = await import("./calculos.js?v=20261129a");
     const litros = (rot) => Number(document.querySelector(".painel-lote").textContent.match(new RegExp(rot + "[^0-9]*?([0-9]+,[0-9]) L"))[1].replace(",", "."));
     const o = { sulfato_ppm: 10, cloreto_ppm: 15 };
     const mostura = m.perfilAgua({ origem: o, sais: [{ sal: "GESSO", gramas: 6 }], litros: litros("Água da mostura") }).ions;
@@ -705,7 +705,7 @@ const erros = [];
   await qtd.fill("5,3");
   await pagina.waitForSelector('.vital [data-metrica="og"] .vital-delta.visivel');
   const esperado53 = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261128h");
+    const m = await import("./calculos.js?v=20261129a");
     const f = (kg) => m.calcularReceita({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" }] }).og;
     return Number(f(5.3).toFixed(3)) - Number(f(4.8).toFixed(3));
@@ -815,7 +815,7 @@ const erros = [];
   await pagina.click('dialog.alvo button:has-text("Aplicar")');
   const kgOG = Number((await qtd.inputValue()).replace(",", "."));
   const kgEsperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261128h");
+    const m = await import("./calculos.js?v=20261129a");
     return m.ajustarParaOG({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }] }, 1.047).quantidades[0];
   });
@@ -2990,6 +2990,72 @@ const erros = [];
   await cel.evaluate(() => { location.hash = "#/receitas"; });
   await cel.waitForSelector(".receita-cartao >> text=Pils da Galia");
   cel.off("dialog", sairSemSalvar);
+
+  // Tamanho do texto (Meu perfil, 28/11/2026, pedido do responsável): − N% + por tipo de texto, muda na hora, fica no
+  // aparelho; com tudo no máximo (150%) o perfil e a receita cabem em 390 e 320 px; "Voltar ao normal" desfaz.
+  {
+    const layoutAntes = await cel.evaluate(() => document.documentElement.dataset.layout);
+    const aceitarFonte = (d) => d.accept();
+    cel.on("dialog", aceitarFonte);
+    await cel.setViewportSize({ width: 390, height: 844 });
+    await cel.evaluate(() => { location.hash = "#/perfil"; });
+    await cel.waitForSelector(".fonte-cartao .fonte-linha");
+    const fonteLinhas = () => cel.$$eval(".fonte-linha", (ls) => ls.map((l) => [l.dataset.fonte, l.querySelector(".fonte-valor").textContent,
+      l.querySelector('button[aria-label^="Diminuir"]').disabled, l.querySelector('button[aria-label^="Aumentar"]').disabled]));
+    const tamanho = (sel) => cel.evaluate((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize), sel);
+    const ini = await fonteLinhas();
+    verificar(ini.map((l) => l[0]).join(",") === "titulo,texto,rotulo,numero" && ini.every(([, v, menos, mais]) => v === "100%" && menos && !mais)
+      && await cel.locator(".fonte-normal").isDisabled(), `perfil: Tamanho do texto com 4 tipos em 100%, − e "Voltar ao normal" desligados (${JSON.stringify(ini)})`);
+    const h2Antes = await tamanho("h2"), amostraAntes = await tamanho(".fonte-amostra.titulo"), rotAntes = await tamanho(".fonte-amostra.rotulo");
+    for (let k = 0; k < 3; k++) await tocar('.fonte-linha[data-fonte="titulo"] button[aria-label="Aumentar títulos"]');
+    const salvo = await cel.evaluate(() => JSON.parse(localStorage.getItem("galiabrew.preferencias")).fonte);
+    verificar(await cel.textContent('.fonte-linha[data-fonte="titulo"] .fonte-valor') === "130%"
+      && Math.abs(await tamanho("h2") - h2Antes * 1.3) < 0.2 && Math.abs(await tamanho(".fonte-amostra.titulo") - amostraAntes * 1.3) < 0.2
+      && await tamanho(".fonte-amostra.rotulo") === rotAntes && salvo?.titulo === 1.3 && salvo?.texto === 1,
+      `perfil: + 3 vezes nos títulos = 130%, título da tela e amostra crescem na hora, rótulo não muda, fica salvo (${JSON.stringify(salvo)})`);
+    await cel.reload();
+    await cel.waitForSelector(".fonte-cartao .fonte-linha");
+    verificar(await cel.textContent('.fonte-linha[data-fonte="titulo"] .fonte-valor') === "130%" && Math.abs(await tamanho("h2") - h2Antes * 1.3) < 0.2,
+      "perfil: tamanho do título vale depois de recarregar");
+    for (const id of ["titulo", "texto", "rotulo", "numero"]) {
+      for (let k = 0; k < 6 && !(await cel.locator(`.fonte-linha[data-fonte="${id}"] button[aria-label^="Aumentar"]`).isDisabled()); k++)
+        await tocar(`.fonte-linha[data-fonte="${id}"] button[aria-label^="Aumentar"]`);
+    }
+    const max = await fonteLinhas();
+    verificar(max.every(([, v, menos, mais]) => v === "150%" && !menos && mais) && Math.abs(await tamanho(".nota") - 14 * 1.5) < 0.2,
+      `perfil: máximo de 150% em cada tipo (+ desliga) e a nota acompanha (${JSON.stringify(max)})`);
+    await cel.locator(".fonte-cartao").evaluate((n) => n.scrollIntoView({ block: "start" }));
+    await cel.screenshot({ path: `${SAIDA}/p7o-perfil-tamanho-texto.png` });
+    await conferirLateral("390 px, perfil com a letra em 150%");
+    await cel.setViewportSize({ width: 320, height: 568 });
+    await conferirLateral("320 px, perfil com a letra em 150%");
+    await cel.screenshot({ path: `${SAIDA}/p7o2-perfil-tamanho-texto-320.png` });
+    await cel.evaluate(() => { location.hash = "#/receitas"; });
+    await cel.waitForSelector(".receita-cartao >> text=Pils da Galia");
+    await conferirLateral("320 px, lista com a letra em 150%");
+    for (const [larg, alt] of [[320, 568], [390, 844]]) {
+      await cel.setViewportSize({ width: larg, height: alt });
+      for (const lay of ["clean", "completo"]) {
+        await cel.evaluate((l) => { window.GaliaTema.aplicarLayout(l); location.hash = "#/receitas"; }, lay);
+        await cel.waitForSelector(".receita-cartao >> text=Pils da Galia");
+        await tocar(".receita-cartao >> text=Pils da Galia");
+        await cel.waitForSelector(".barra-app");
+        await cel.waitForTimeout(300);
+        await conferirLateral(`${larg} px, receita (${lay}) com a letra em 150%`);
+        await cel.evaluate(() => window.scrollTo(0, 0));
+        await cel.screenshot({ path: `${SAIDA}/p7o3-receita-${lay}-150-${larg}.png`, fullPage: true });
+      }
+    }
+    await cel.evaluate(() => { location.hash = "#/perfil"; });
+    await cel.waitForSelector(".fonte-normal");
+    await tocar(".fonte-normal");
+    const fim = await fonteLinhas();
+    verificar(fim.every(([, v]) => v === "100%") && await tamanho("h2") === h2Antes
+      && await cel.evaluate(() => !("fonte" in JSON.parse(localStorage.getItem("galiabrew.preferencias")))),
+      `perfil: "Voltar ao normal" põe tudo em 100% e tira a escolha do aparelho (${JSON.stringify(fim)})`);
+    await cel.evaluate((l) => window.GaliaTema.aplicarLayout(l), layoutAntes);
+    cel.off("dialog", aceitarFonte);
+  }
 
   // Excluir a receita leva as fotos dela junto.
   await cel.evaluate(() => { window.GaliaTema.aplicar("auto"); location.hash = "#/receitas"; });
