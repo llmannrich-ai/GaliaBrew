@@ -1,8 +1,8 @@
 // menu.js — menu lateral do portal: recolhível no computador, gaveta no celular.
-// Ícones do icones.js; marca = logo "Gália" (menu de ícones: o livro da logo); arte do pé (lúpulo e cevada) em traço fino.
-import { el, svg } from "./ui.js?v=20261129b";
-import { sessao, preferencias, salvarPreferencias } from "./estado.js?v=20261129b";
-import { icone } from "./icones.js?v=20261129b";
+// Ícones do icones.js; marca = logo "Gália" (menu de ícones: o livro da logo); arte do pé = ilustração do responsável por tema.
+import { el } from "./ui.js?v=20261129c";
+import { sessao, preferencias, salvarPreferencias } from "./estado.js?v=20261129c";
+import { icone } from "./icones.js?v=20261129c";
 
 const LARGURA_CELULAR = "(max-width: 959px)";
 const LARGURA_EDITOR_ESTREITO = 1180;
@@ -19,32 +19,9 @@ const LINKS = [
 /** Marca do menu de ícones (recolhido / 960–1180 px): o livro da logo, o mesmo do ícone do app (27/11/2026; era o copinho). */
 const marcaIcone = () => el("img", { class: "marca-icone", src: "icones/icone-180.png", alt: "", width: 180, height: 180, decoding: "async" });
 
-/** Arte do pé do menu: cone de lúpulo com folha e espiga de cevada. Decorativa. */
-function arte() {
-  const p = (d) => svg("path", { d });
-  const bracteas = [];
-  // Cone: fileiras de brácteas (escamas em U), mais estreitas embaixo.
-  [[30, 26], [40, 30], [50, 31], [60, 29], [70, 25], [80, 19], [89, 12]].forEach(([y, meia], i) => {
-    const n = i % 2 ? 3 : 2;
-    const passo = (meia * 2) / n;
-    for (let k = 0; k < n; k++) bracteas.push(p(`M${(70 - meia + k * passo).toFixed(1)} ${y}q${(passo / 2).toFixed(1)} 15 ${passo.toFixed(1)} 0`));
-  });
-  const graos = [42, 52, 62, 72, 82].map((y, i) => {
-    const x = 122 - i * 1.3;
-    return [
-      p(`M${x} ${y + 9}c-5.5-1-8.5-5-8.5-10 5.5 1 8.5 5 8.5 10z`),
-      p(`M${x} ${y + 9}c5.5-1 8.5-5 8.5-10-5.5 1-8.5 5-8.5 10z`),
-      p(`M${x - 8.5} ${y - 1}l-7-16`),
-      p(`M${x + 8.5} ${y - 1}l7-16`),
-    ];
-  });
-  return svg("svg", { viewBox: "0 0 160 120", class: "arte", "aria-hidden": "true", focusable: "false" },
-    p("M70 30c0-8 4-14 12-18"),                              // haste
-    p("M82 12c8-6 20-5 26 2-8 6-19 6-26-2z"), p("M84 12.5c7 0 14 .6 21 1.6"),   // folha
-    p("M44 30c0 30 14 60 26 75 12-15 26-45 26-75-9-5-43-5-52 0z"),             // contorno do cone
-    bracteas,
-    p("M112 118c4-22 8-48 10-82"), graos, p("M122 42c0-8 0-16 1-24"));      // cevada
-}
+/** Arte do pé do menu: a ilustração do responsável (lúpulo, espiga e livro), uma imagem por cor de tema, escolhida no CSS
+ *  (background-image: só a do tema em uso é baixada). Decorativa. */
+const arte = () => el("div", { class: "arte", "aria-hidden": "true" });
 
 const casca = () => document.querySelector(".casca");
 

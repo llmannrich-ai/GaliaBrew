@@ -1,21 +1,21 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261129b";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261129b";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo } from "./faixas.js?v=20261129b";
-import { sb, sessao, preferencias } from "./estado.js?v=20261129b";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261129b";
-import { abrirBusca } from "./busca.js?v=20261129b";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261129b";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261129b";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261129b";
-import * as O from "./opcoes.js?v=20261129b";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261129b";
-import { icone } from "./icones.js?v=20261129b";
-import { abrirMenu } from "./menu.js?v=20261129b";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261129b";
-import { abrirRelatorio } from "./relatorio.js?v=20261129b";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261129b";
-import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261129b";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261129c";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261129c";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo } from "./faixas.js?v=20261129c";
+import { sb, sessao, preferencias } from "./estado.js?v=20261129c";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261129c";
+import { abrirBusca } from "./busca.js?v=20261129c";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261129c";
+import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261129c";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261129c";
+import * as O from "./opcoes.js?v=20261129c";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261129c";
+import { icone } from "./icones.js?v=20261129c";
+import { abrirMenu } from "./menu.js?v=20261129c";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261129c";
+import { abrirRelatorio } from "./relatorio.js?v=20261129c";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261129c";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261129c";
 
 const editor = { sujo: false };
 export const haAlteracoes = () => editor.sujo;
