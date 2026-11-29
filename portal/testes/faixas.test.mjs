@@ -1,7 +1,7 @@
 // Testes das faixas da roleta (portal/faixas.js): valores das rodas, valor atual fora da grade, presets.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { valoresDaFaixa, rodasDaFaixa, valorDasRodas, valorInicial, indicesDoValor, FAIXAS, FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo } from "../faixas.js";
+import { valoresDaFaixa, rodasDaFaixa, valorDasRodas, valorInicial, indicesDoValor, FAIXAS, FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "../faixas.js";
 
 const fmt = (v, c) => v.toFixed(c).replace(".", ",");
 
@@ -93,4 +93,17 @@ test("todas as faixas têm min < max e valor inicial dentro", () => {
     assert.ok(ini >= f.min && ini <= f.max, k);
     if (!f.partes) assert.ok(valoresDaFaixa(f).length <= 1100, `${k}: roda com itens demais`);
   }
+});
+
+test("presetOutro: dose do catálogo por kg da mostura ou por hL do lote (enzimas, 0013)", () => {
+  const r = { volume_lote_l: 20, fermentaveis: [
+    { quantidade_kg: 4, etapa: "MOSTURA" }, { quantidade_kg: 1 }, { quantidade_kg: 0.5, etapa: "FERVURA" }] };
+  // Prodooze PLUS: 0,1-0,5 g/kg → 0,3 g/kg × 5 kg na mostura (o açúcar da fervura não conta) = 1,5 g
+  assert.equal(presetOutro({ por: "KG_MOSTURA", min: 0.1, max: 0.5 }, r), 1.5);
+  // REDUX: 0,5-1 g/hL → 0,75 × 0,2 hL = 0,15 g
+  assert.equal(presetOutro({ por: "HL", min: 0.5, max: 1 }, r), 0.15);
+  assert.equal(presetOutro({ por: "HL", min: 0.01, max: 0.01 }, r), 0.05);   // nunca abaixo de 0,05
+  assert.equal(presetOutro(null, r), null);
+  assert.equal(presetOutro({ por: "KG_MOSTURA", min: 0.1, max: 0.5 }, { fermentaveis: [] }), null);
+  assert.equal(presetOutro({ por: "XX", min: 1, max: 2 }, r), null);
 });

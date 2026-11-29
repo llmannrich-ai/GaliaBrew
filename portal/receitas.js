@@ -1,21 +1,21 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261129e";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261129e";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo } from "./faixas.js?v=20261129e";
-import { sb, sessao, preferencias } from "./estado.js?v=20261129e";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261129e";
-import { abrirBusca } from "./busca.js?v=20261129e";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261129e";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261129e";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261129e";
-import * as O from "./opcoes.js?v=20261129e";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261129e";
-import { icone } from "./icones.js?v=20261129e";
-import { abrirMenu } from "./menu.js?v=20261129e";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261129e";
-import { abrirRelatorio } from "./relatorio.js?v=20261129e";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261129e";
-import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261129e";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261129f";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261129f";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "./faixas.js?v=20261129f";
+import { sb, sessao, preferencias } from "./estado.js?v=20261129f";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261129f";
+import { abrirBusca } from "./busca.js?v=20261129f";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261129f";
+import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261129f";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261129f";
+import * as O from "./opcoes.js?v=20261129f";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261129f";
+import { icone } from "./icones.js?v=20261129f";
+import { abrirMenu } from "./menu.js?v=20261129f";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261129f";
+import { abrirRelatorio } from "./relatorio.js?v=20261129f";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261129f";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261129f";
 
 // sujo = há alteração não salva; salvar = a gravação do editor aberto (null fora dele ou na só leitura).
 const editor = { sujo: false, salvar: null };
@@ -2354,13 +2354,21 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
   const agua = ficha ? null : secaoAgua();
   const aguaClean = ficha ? secaoAguaClean() : null;
 
+  // Item do catálogo pode trazer etapa, unidade e dose em extras (enzimas Prodooze, 0013): ao adicionar entra na etapa
+  // certa (ex.: mostura) e a roleta começa na dose para o malte/volume da receita (presetOutro do faixas.js).
+  const doCatalogoOutro = (item) => (item.outro_id ? cat.outros.find((c) => c.id === item.outro_id) : null);
+  const unidadeDoCatalogo = (item) => {
+    const u = doCatalogoOutro(item)?.extras?.unidade;
+    return O.UNIDADE_OUTRO.some(([v]) => v === u) ? u : null;
+  };
   const outros = secaoLista("outros", "Outros ingredientes", {
     iconeSecao: "outros",
     vazio: "Nenhum.",
     colunas: [
       { r: "Nome", campo: txt("nome") },
       { r: "Tipo", campo: sel("tipo", O.TIPO_OUTRO) },
-      { r: "Qtd", num: true, campo: (item) => num("quantidade", 2, { roleta: { inicial: () => ({ G: 5, KG: 0.5, ML: 5, L: 1 })[item.unidade] ?? 1 } })(item) },
+      { r: "Qtd", num: true, campo: (item) => num("quantidade", 2, { roleta: { inicial: () => (item.unidade === unidadeDoCatalogo(item) ? presetOutro(doCatalogoOutro(item)?.extras?.dose, r) : null)
+        ?? ({ G: 5, KG: 0.5, ML: 5, L: 1 })[item.unidade] ?? 1 } })(item) },
       { r: "Unidade", campo: sel("unidade", O.UNIDADE_OUTRO) },
       { r: "Etapa", campo: sel("etapa", O.ETAPA_OUTRO) },
       { r: "Tempo (min)", num: true, campo: num("tempo_min", 0, { roleta: FAIXAS_LUGAR.tempo_outro }) },
@@ -2371,7 +2379,8 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
       valor: o.quantidade != null ? `${n0(o.quantidade, 2)} ${O.rotulo(O.UNIDADE_OUTRO, o.unidade)}`.trim() : "—",
     }),
     adicionar: botaoAdicionar("outros",
-      (o) => adicionarLinhaTabela("outros", { outro_id: o.id, nome: o.nome, tipo: o.tipo, quantidade: null, unidade: "G", etapa: "FERVURA", tempo_min: null }, "Qtd"),
+      (o) => adicionarLinhaTabela("outros", { outro_id: o.id, nome: o.nome, tipo: o.tipo, quantidade: null, unidade: unidadeDoCatalogo({ outro_id: o.id }) ?? "G",
+        etapa: O.ETAPA_OUTRO.some(([v]) => v === o.extras?.etapa) ? o.extras.etapa : "FERVURA", tempo_min: null }, "Qtd"),
       () => adicionarLinhaTabela("outros", { outro_id: null, nome: "", tipo: "OUTRO", quantidade: null, unidade: "G", etapa: "FERVURA", tempo_min: null }, "Nome")),
   });
 
