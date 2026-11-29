@@ -201,12 +201,14 @@ button.inicio-menu { display: none; }
   body.na-inicio .barra-movel { display: none; }
   button.inicio-menu {
     display: inline-flex; align-items: center; justify-content: center; position: absolute; left: -.45rem; top: 50%;
-    transform: translateY(-50%); width: 3.5rem; height: 3.5rem; padding: 0; border: none; background: none; color: var(--tinta);
+    transform: translateY(-50%); width: 4rem; height: 4rem; padding: 0; border: none; background: none; color: var(--tinta);
   }
-  button.inicio-menu .ico { width: 34px; height: 34px; margin: 0; stroke-width: 2; }
+  /* ≡ do menu maior (29/11/2026, pedido do responsável): 64 px de toque e ícone de 40 px no topo da tela de Receitas;
+     52 px e ícone de 30 px na barra escura das outras telas (eram 56/34 e 44/24). */
+  button.inicio-menu .ico { width: 40px; height: 40px; margin: 0; stroke-width: 2; }
   .inicio-topo { padding-top: .25rem; }
-  .barra-movel button.abrir-menu { color: var(--menu-tinta); width: 2.75rem; height: 2.75rem; padding: 0; }
-  .barra-movel .abrir-menu .ico { width: 24px; height: 24px; margin: 0; }
+  .barra-movel button.abrir-menu { color: var(--menu-tinta); width: 3.25rem; height: 3.25rem; padding: 0; flex: none; }
+  .barra-movel .abrir-menu .ico { width: 30px; height: 30px; margin: 0; stroke-width: 2; }
 
   /* gaveta: sempre com os nomes, mesmo se recolhida no computador */
   .lateral, .casca.recolhido .lateral {
