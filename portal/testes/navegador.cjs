@@ -331,7 +331,7 @@ const erros = [];
     "formulário do malte mostra a fonte dos dados e o link da ficha");
   await pagina.click('dialog button:has-text("Fechar")');
   const fontes = await pagina.evaluate(async () => {
-    const m = await import("./fontes.js?v=20261128g");
+    const m = await import("./fontes.js?v=20261128h");
     return [
       { extras: { fonte: "beer-analytics.com, CC BY-SA 4.0 (via Brewtarget)" } },
       { extras: { fonte: "fontes públicas (via Brewtarget)" } },
@@ -615,7 +615,7 @@ const erros = [];
 
   // Confere o painel com o calculos.js
   const esperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261128g");
+    const m = await import("./calculos.js?v=20261128h");
     return m.calcularReceita({
       volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3, perda_tina_l: 0,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }],
@@ -683,7 +683,7 @@ const erros = [];
   const textoPainel = await pagina.textContent(".painel-lote");
   const textoAgua = await pagina.textContent("section:has(h3:text('Água'))");
   const esperadoAgua = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261128g");
+    const m = await import("./calculos.js?v=20261128h");
     const litros = (rot) => Number(document.querySelector(".painel-lote").textContent.match(new RegExp(rot + "[^0-9]*?([0-9]+,[0-9]) L"))[1].replace(",", "."));
     const o = { sulfato_ppm: 10, cloreto_ppm: 15 };
     const mostura = m.perfilAgua({ origem: o, sais: [{ sal: "GESSO", gramas: 6 }], litros: litros("Água da mostura") }).ions;
@@ -705,7 +705,7 @@ const erros = [];
   await qtd.fill("5,3");
   await pagina.waitForSelector('.vital [data-metrica="og"] .vital-delta.visivel');
   const esperado53 = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261128g");
+    const m = await import("./calculos.js?v=20261128h");
     const f = (kg) => m.calcularReceita({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" }] }).og;
     return Number(f(5.3).toFixed(3)) - Number(f(4.8).toFixed(3));
@@ -815,7 +815,7 @@ const erros = [];
   await pagina.click('dialog.alvo button:has-text("Aplicar")');
   const kgOG = Number((await qtd.inputValue()).replace(",", "."));
   const kgEsperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261128g");
+    const m = await import("./calculos.js?v=20261128h");
     return m.ajustarParaOG({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }] }, 1.047).quantidades[0];
   });
@@ -1360,6 +1360,85 @@ const erros = [];
       `toque: "Públicas" lista as públicas de todos, as minhas com o selo "minha" (${pub.map((x) => x.join("/")).join(", ")})`);
     await cel.screenshot({ path: `${SAIDA}/p6f2-celular-publicas.png` });
     db.receitas.splice(db.receitas.indexOf(minhaPub), 1);
+    await cel.reload();
+    await cel.waitForSelector(".receita-cartao >> text=Pils da Galia");
+  }
+  // Importar BeerXML (28/11/2026): arquivo do BeerSmith (ISO-8859-1, quantidades em kg, cor do malte em °L).
+  {
+    const receitaXml = (nome, estilo = "American IPA") => `<RECIPE><NAME>${nome}</NAME><TYPE>All Grain</TYPE><BREWER>Ana</BREWER>
+      <BATCH_SIZE>20</BATCH_SIZE><BOIL_SIZE>26</BOIL_SIZE><BOIL_TIME>60</BOIL_TIME><EFFICIENCY>75</EFFICIENCY><EST_OG>1.058 SG</EST_OG><IBU>50 IBUs</IBU>
+      <NOTES>Lúpulo no fim &amp; dry hop.</NOTES>
+      <STYLE><NAME>${estilo}</NAME><CATEGORY_NUMBER>21</CATEGORY_NUMBER><STYLE_LETTER>A</STYLE_LETTER><STYLE_GUIDE>BJCP 2015</STYLE_GUIDE></STYLE>
+      <EQUIPMENT><NAME>Panela</NAME><TRUB_CHILLER_LOSS>2</TRUB_CHILLER_LOSS></EQUIPMENT>
+      <FERMENTABLES><FERMENTABLE><NAME>Crystal 40L</NAME><TYPE>Grain</TYPE><AMOUNT>0.4</AMOUNT><YIELD>74</YIELD><COLOR>40</COLOR></FERMENTABLE>
+        <FERMENTABLE><NAME>Pale Malt (2 Row) US</NAME><TYPE>Grain</TYPE><AMOUNT>5.2</AMOUNT><YIELD>79</YIELD><COLOR>2</COLOR></FERMENTABLE></FERMENTABLES>
+      <HOPS><HOP><NAME>Magnum</NAME><ALPHA>12</ALPHA><AMOUNT>0.025</AMOUNT><USE>Boil</USE><TIME>60</TIME><FORM>Pellet</FORM></HOP>
+        <HOP><NAME>Citra</NAME><ALPHA>12</ALPHA><AMOUNT>0.05</AMOUNT><USE>Dry Hop</USE><TIME>4320</TIME><FORM>Pellet</FORM></HOP></HOPS>
+      <YEASTS><YEAST><NAME>Safale American</NAME><TYPE>Ale</TYPE><FORM>Dry</FORM><PRODUCT_ID>US-05</PRODUCT_ID><ATTENUATION>77</ATTENUATION><DISPLAY_AMOUNT>1 pkg</DISPLAY_AMOUNT></YEAST></YEASTS>
+      <MISCS><MISC><NAME>Gypsum</NAME><TYPE>Water Agent</TYPE><USE>Mash</USE><AMOUNT>0.004</AMOUNT><AMOUNT_IS_WEIGHT>TRUE</AMOUNT_IS_WEIGHT></MISC></MISCS>
+      <MASH><MASH_STEPS><MASH_STEP><NAME>Mash In</NAME><TYPE>Infusion</TYPE><STEP_TEMP>67</STEP_TEMP><STEP_TIME>60</STEP_TIME></MASH_STEP></MASH_STEPS></MASH></RECIPE>`;
+    const xml = (...receitas) => Buffer.from(`<?xml version="1.0" encoding="ISO-8859-1"?>\n<RECIPES>${receitas.join("\n")}</RECIPES>`, "latin1");
+    const entrada = 'input[type="file"][aria-label="Arquivo BeerXML"]';
+    const antes = db.receitas.length;
+    const bImp = await cel.locator("button.importar-receita").boundingBox();
+    verificar(bImp && bImp.height >= 40 && await larguraSobra() <= 1, `toque: botão "Importar" na lista ao lado de "Nova receita" (${Math.round(bImp?.height ?? 0)} px de altura)`);
+    // Uma receita: abre no editor, ainda não salva, com o estilo do catálogo e os números do arquivo × daqui.
+    await cel.setInputFiles(entrada, { name: "ipa-da-ana.xml", mimeType: "text/xml", buffer: xml(receitaXml("IPA da Ana · Citra")) });
+    await cel.waitForFunction(() => location.hash === "#/receita/importar" && document.querySelector('[data-secao="fermentaveis"] li.ing'));
+    const ed = await cel.evaluate(() => ({
+      nome: document.querySelector(".barra-app .app-titulo-texto")?.textContent,
+      estilo: document.querySelector("button.estilo-botao")?.getAttribute("aria-label"),
+      maltes: [...document.querySelectorAll('[data-secao="fermentaveis"] li.ing .ing-nome-txt')].map((n) => n.textContent).join(" > "),
+      nota: document.querySelector(".importada")?.textContent ?? "",
+      pendente: document.querySelector(".app-salvar")?.classList.contains("pendente"),
+    }));
+    verificar(ed.nome === "IPA da Ana · Citra" && ed.estilo === "Estilo: American IPA" && ed.maltes === "Pale Malt (2 Row) US > Crystal 40L"
+      && /Importada de “ipa-da-ana\.xml”/.test(ed.nota) && /OG 1,058 → 1,05\d/.test(ed.nota) && ed.pendente && db.receitas.length === antes,
+      `importar 1 receita: abre no editor sem salvar, estilo do catálogo, maltes do maior para o menor, OG do arquivo × daqui ("${ed.nota}")`);
+    await cel.screenshot({ path: `${SAIDA}/p6f3-celular-importada.png` });
+    await tocar(".barra-app .app-salvar");
+    // Espera o editor recarregar a receita salva (sem a seção "inicio", que é só de receita nova).
+    await cel.waitForFunction(() => /^#\/receita\/[0-9a-f-]{36}$/.test(location.hash) && document.querySelector('[data-secao="fermentaveis"] li.ing')
+      && !document.querySelector('[data-secao="inicio"]'));
+    const p = chamadas.filter((c) => c.caminho.startsWith("/rest/v1/rpc/salvar_receita")).pop().corpo.p;
+    verificar(p.nome === "IPA da Ana · Citra" && p.autor === "Ana" && p.estilo_id === "e3" && p.notas === "Lúpulo no fim & dry hop."
+      && p.lupulos.map((h) => `${h.nome} ${h.quantidade_g} g ${h.etapa}`).join(", ") === "Magnum 25 g FERVURA, Citra 50 g DRY_HOP"
+      && p.fermentaveis[1].cor_srm === 53.42 && p.leveduras[0].nome === "Safale American (US-05)" && p.leveduras[0].unidade === "PACOTE"
+      && p.sais[0].sal === "GESSO" && p.sais[0].gramas === 4 && p.extras.fonte === "beerxml" && p.extras.arquivo.og === 1.058 && Math.abs(p.og_calc - 1.058) < 0.002,
+      `importar: Salvar grava o que veio do arquivo (kg → g, °L → SRM, acento do ISO-8859-1, gesso na mostura; OG ${p.og_calc} × 1,058 do arquivo)`);
+    // Várias receitas: janela para escolher; a que já existe com o mesmo nome vem desmarcada.
+    await cel.evaluate(() => { location.hash = "#/receitas"; });
+    await cel.waitForSelector(".receita-cartao >> text=IPA da Ana · Citra");
+    await cel.setInputFiles(entrada, { name: "backup.xml", mimeType: "text/xml", buffer: xml(receitaXml("Mild de Inverno", "Dark Mild"), receitaXml("IPA da Ana · Citra"), receitaXml("APA de Verão", "American Pale Ale")) });
+    await cel.waitForSelector("dialog.importar-janela[open]");
+    const jan = await cel.evaluate(() => ({
+      itens: [...document.querySelectorAll(".importar-lista li")].map((li) => `${li.querySelector("input").checked ? "x" : " "} ${li.querySelector("strong").textContent}`),
+      botao: document.querySelector("dialog.importar-janela .item-pronto").textContent,
+      cabe: document.querySelector("dialog.importar-janela").getBoundingClientRect().right <= window.innerWidth,
+    }));
+    verificar(jan.itens.join(" | ") === "x Mild de Inverno |   IPA da Ana · Citra | x APA de Verão" && jan.botao === "Importar 2" && jan.cabe,
+      `importar várias: janela com as receitas do arquivo, a repetida desmarcada (${jan.itens.join(" | ")}; "${jan.botao}")`);
+    await cel.screenshot({ path: `${SAIDA}/p6f4-celular-importar-varias.png` });
+    await tocar("dialog.importar-janela .item-pronto");
+    await cel.waitForSelector(".aviso >> text=2 receitas importadas.");
+    await cel.waitForSelector(".receita-cartao >> text=APA de Verão");
+    verificar(db.receitas.length === antes + 3 && await cel.locator(".receita-cartao >> text=Mild de Inverno").count() === 1
+      && db.receitas.filter((x) => x.nome === "IPA da Ana · Citra").length === 1, "importar várias: grava só as marcadas e a lista mostra as novas");
+    // .bsmx (formato próprio do BeerSmith) e arquivo que não é BeerXML: aviso, nada muda.
+    await cel.setInputFiles(entrada, { name: "receitas.bsmx", mimeType: "application/octet-stream", buffer: Buffer.from("<Recipe><F_R_NAME>x</F_R_NAME></Recipe>") });
+    await cel.waitForSelector(".aviso.erro >> text=exporte a receita em BeerXML");
+    await cel.setInputFiles(entrada, { name: "lista.xml", mimeType: "text/xml", buffer: Buffer.from("<compras><item>pão</item></compras>") });
+    await cel.waitForSelector(".aviso.erro >> text=Não achei receitas neste arquivo");
+    verificar(db.receitas.length === antes + 3 && await cel.evaluate(() => location.hash) === "#/receitas", "importar: .bsmx e arquivo sem receita dão aviso e não gravam nada");
+    await cel.setViewportSize({ width: 320, height: 640 });
+    await cel.waitForTimeout(150);
+    const b320 = await cel.evaluate(() => [...document.querySelectorAll(".receitas-acoes > *")].map((n) => n.getBoundingClientRect()));
+    verificar(await larguraSobra() <= 1 && b320.every((b) => b.right <= 320 && b.height >= 38) && Math.abs(b320[0].top - b320[1].top) < 2,
+      "320 px: Importar e Nova receita lado a lado, sem passar da tela");
+    await cel.screenshot({ path: `${SAIDA}/p6f5-celular-320-importar.png` });
+    await cel.setViewportSize({ width: 390, height: 844 });
+    for (const nome of ["IPA da Ana · Citra", "Mild de Inverno", "APA de Verão"]) db.receitas.splice(db.receitas.findIndex((x) => x.nome === nome), 1);
+    await cel.evaluate(() => { location.hash = "#/receitas"; });
     await cel.reload();
     await cel.waitForSelector(".receita-cartao >> text=Pils da Galia");
   }

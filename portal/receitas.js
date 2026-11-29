@@ -1,20 +1,21 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261128g";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261128g";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo } from "./faixas.js?v=20261128g";
-import { sb, sessao, preferencias } from "./estado.js?v=20261128g";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261128g";
-import { abrirBusca } from "./busca.js?v=20261128g";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261128g";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261128g";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261128g";
-import * as O from "./opcoes.js?v=20261128g";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261128g";
-import { icone } from "./icones.js?v=20261128g";
-import { abrirMenu } from "./menu.js?v=20261128g";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261128g";
-import { abrirRelatorio } from "./relatorio.js?v=20261128g";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261128g";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261128h";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261128h";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo } from "./faixas.js?v=20261128h";
+import { sb, sessao, preferencias } from "./estado.js?v=20261128h";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261128h";
+import { abrirBusca } from "./busca.js?v=20261128h";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261128h";
+import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261128h";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261128h";
+import * as O from "./opcoes.js?v=20261128h";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261128h";
+import { icone } from "./icones.js?v=20261128h";
+import { abrirMenu } from "./menu.js?v=20261128h";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261128h";
+import { abrirRelatorio } from "./relatorio.js?v=20261128h";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261128h";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261128h";
 
 const editor = { sujo: false };
 export const haAlteracoes = () => editor.sujo;
@@ -38,7 +39,11 @@ export async function telaReceitas(conteudo) {
       el("a", { href: "#/receitas", class: "inicio-logo" }, logo("claro"), logo("escuro"))),
     el("div", { class: "titulo-linha" },
       el("h2", { text: "Receitas" }),
-      el("a", { href: "#/receita/nova", class: "botao", text: "Nova receita" })),
+      el("div", { class: "receitas-acoes" },
+        // Importar BeerXML (28/11/2026): receitas do BeerSmith, Brewfather, Brewer's Friend, Brewtarget...
+        el("button", { type: "button", class: "secundario importar-receita", text: "Importar", title: "Importar receitas de um arquivo BeerXML (.xml)",
+          on: { click: () => arquivoImportar.click() } }),
+        el("a", { href: "#/receita/nova", class: "botao", text: "Nova receita" }))),
     el("div", { class: "barra" },
       el("div", { class: "segmentos", role: "group", "aria-label": "Quais receitas" },
         [["minhas", "Minhas"], ["publicas", "Públicas"]].map(([v, t]) => el("button", {
@@ -48,11 +53,15 @@ export async function telaReceitas(conteudo) {
       el("input", { type: "search", placeholder: "Buscar por nome ou estilo", "aria-label": "Buscar", on: { input: (e) => { filtro.texto = e.target.value; desenhar(); } } })),
     corpo);
 
+  const arquivoImportar = el("input", { type: "file", accept: ".xml,text/xml,application/xml", hidden: true, "aria-label": "Arquivo BeerXML",
+    on: { change: (e) => { const f = e.target.files?.[0]; e.target.value = ""; importarArquivo(f, receitas ?? [], () => telaReceitas(conteudo)); } } });
+  conteudo.append(arquivoImportar);
+  let receitas = null;
   const { data, error } = await sb.from("receitas")
     .select("id, nome, tipo, dono, publica, lote_numero, data_brassagem, og_calc, fg_calc, abv_calc_pct, ibu_calc, cor_srm_calc, atualizado_em, estilo:estilos(nome, codigo)")
     .order("lote_numero", { ascending: false, nullsFirst: false }).order("atualizado_em", { ascending: false }).range(0, 1999);
   if (error) { preencher(corpo, el("p", { class: "erro-form", text: mensagemErro(error) })); return; }
-  const receitas = data;
+  receitas = data;
 
   function desenhar() {
     const t = filtro.texto.trim().toLowerCase();
@@ -174,6 +183,7 @@ async function carregarReceita(id) {
 export async function telaEditor(conteudo, id, origemId) {
   editor.sujo = false;
   preencher(conteudo, carregando(id && id !== "nova" ? "Abrindo a receita…" : "Preparando a receita…"));
+  if (id === "importar") return telaImportada(conteudo);
   const nova = !id || id === "nova";
   const buscar = nova ? origemId : id;
   const [cat, rec] = await Promise.all([
@@ -200,6 +210,114 @@ export async function telaEditor(conteudo, id, origemId) {
   const t = { passado: [], futuro: [], base: structuredClone(r), timer: null, atalhos: null };
   montarEditor(conteudo, r, cat, leitura, t, { origem: nova ? rec : null });
   if (!leitura) instalarAtalhos(t);
+}
+
+// =====================================================================================================
+// Importar BeerXML (28/11/2026): uma receita abre no editor para conferir e salvar; várias, numa janela de escolha.
+// =====================================================================================================
+let importacao = null;            // { receita, arquivo }: a receita que o editor (#/receita/importar) abre
+
+/** Receita do arquivo no formato do editor: o padrão + o que veio no arquivo, com o estilo do catálogo. */
+function receitaImportada(imp, estilos) {
+  const { estilo_arquivo: estilo, ...resto } = structuredClone(imp);
+  const r = { ...PADRAO(), ...Object.fromEntries(Object.entries(resto).filter(([, v]) => v != null)) };
+  r.estilo_id = acharEstilo(estilos, estilo)?.id ?? null;
+  ordenarFermentaveis(r.fermentaveis);
+  return r;
+}
+
+async function importarArquivo(arquivo, existentes, recarregar) {
+  if (!arquivo) return;
+  if (/\.bsmx$/i.test(arquivo.name)) {
+    avisar("Este é o arquivo próprio do BeerSmith (.bsmx). No BeerSmith, exporte a receita em BeerXML (.xml) e importe esse arquivo.", "erro");
+    return;
+  }
+  let lido = { receitas: [] };
+  try { lido = lerBeerXML(decodificar(new Uint8Array(await arquivo.arrayBuffer()))); } catch { /* arquivo ilegível = sem receitas */ }
+  if (!lido.receitas.length) {
+    avisar("Não achei receitas neste arquivo. Use um arquivo BeerXML (.xml) exportado do BeerSmith, Brewfather, Brewer's Friend ou Brewtarget.", "erro");
+    return;
+  }
+  if (lido.receitas.length === 1) {
+    importacao = { receita: lido.receitas[0], arquivo: arquivo.name };
+    location.hash = "#/receita/importar";
+    return;
+  }
+  escolherImportacao(lido.receitas, arquivo.name, existentes, recarregar);
+}
+
+/** Janela com as receitas do arquivo: marca quais entram (as que já tenho com o mesmo nome vêm desmarcadas). */
+function escolherImportacao(lista, nomeArquivo, existentes, recarregar) {
+  const minhas = new Set(existentes.filter((x) => x.dono === sessao.usuario.id).map((x) => normalizar(x.nome)));
+  const marcadas = lista.map((r) => !minhas.has(normalizar(r.nome)));
+  const botao = el("button", { type: "button", class: "item-pronto" });
+  const contar = () => { const n = marcadas.filter(Boolean).length; botao.textContent = `Importar ${n}`; botao.disabled = n === 0; };
+  const msg = el("p", { class: "erro-form", role: "alert" });
+  let gravando = false;
+  const itens = lista.map((r, i) => {
+    const a = r.extras?.arquivo ?? {};
+    const sub = [r.estilo_arquivo?.nome, a.og ? `OG ${numeroBR(a.og, 3)}` : null, `${numeroBR(r.volume_lote_l, 1)} L`].filter(Boolean).join(" · ");
+    return el("li", {},
+      el("label", { class: "importar-item" },
+        el("input", { type: "checkbox", checked: marcadas[i], on: { change: (e) => { marcadas[i] = e.target.checked; contar(); } } }),
+        el("span", { class: "importar-texto" },
+          el("strong", { text: r.nome }),
+          el("span", { class: "ing-sub", text: minhas.has(normalizar(r.nome)) ? `${sub} · já existe uma com este nome` : sub }))));
+  });
+  const d = el("dialog", { class: "item-janela importar-janela", "aria-label": "Importar receitas" },
+    el("div", { class: "item-topo" },
+      el("div", { class: "item-titulo" }, el("strong", { class: "item-nome", text: "Importar receitas" }),
+        el("span", { class: "importar-arquivo", text: `${nomeArquivo} · ${lista.length} receitas` })),
+      el("button", { type: "button", class: "item-fechar", "aria-label": "Fechar", title: "Fechar", text: "×", on: { click: () => { if (!gravando) d.close(); } } })),
+    el("div", { class: "item-corpo" }, el("ul", { class: "importar-lista" }, itens), msg),
+    el("div", { class: "item-acoes" },
+      el("button", { type: "button", class: "secundario", text: "Cancelar", on: { click: () => { if (!gravando) d.close(); } } }), botao));
+  botao.addEventListener("click", async () => {
+    gravando = true;
+    botao.disabled = true;
+    msg.textContent = "";
+    const estilos = await catalogoDoEditor("estilos").catch(() => []);
+    const escolhidas = lista.filter((_, i) => marcadas[i]);
+    const falhas = [];
+    let feitas = 0;
+    for (const imp of escolhidas) {
+      botao.textContent = `Importando ${feitas + falhas.length + 1} de ${escolhidas.length}…`;
+      const r = receitaImportada(imp, estilos);
+      const problemas = validar(r);
+      const { error } = problemas.length ? { error: problemas.join(" ") } : await sb.rpc("salvar_receita", { p: montarPayload(r, calcularReceita(r)) });
+      if (error) falhas.push(`${r.nome}: ${typeof error === "string" ? error : mensagemErro(error)}`);
+      else feitas++;
+    }
+    gravando = false;
+    if (falhas.length) {
+      msg.textContent = `${feitas} importada(s). Não entraram: ${falhas.join(" | ")}`;
+      botao.textContent = "Fechar";
+      botao.disabled = false;
+      botao.onclick = () => d.close();
+      return;
+    }
+    avisar(feitas === 1 ? "1 receita importada." : `${feitas} receitas importadas.`);
+    d.close();
+  });
+  d.addEventListener("cancel", (e) => { if (gravando) e.preventDefault(); });
+  d.addEventListener("close", () => { d.remove(); recarregar(); });
+  contar();
+  document.body.append(d);
+  d.showModal();
+}
+
+/** #/receita/importar: a receita lida do arquivo, como receita nova ainda não salva. */
+async function telaImportada(conteudo) {
+  if (!importacao) { location.hash = "#/receitas"; return; }
+  const cat = await Promise.all(TABELAS_EDITOR.map((t) => catalogoDoEditor(t)))
+    .then(([estilos, equipamentos, fermentaveis, lupulos, leveduras, outros, aguas]) => ({ estilos, equipamentos, fermentaveis, lupulos, leveduras, outros, aguas }));
+  const imp = importacao;
+  importacao = null;              // voltar a esta rota depois de salvar não importa de novo
+  const r = receitaImportada(imp.receita, cat.estilos);
+  const t = { passado: [], futuro: [], base: structuredClone(r), timer: null, atalhos: null };
+  editor.sujo = true;
+  montarEditor(conteudo, r, cat, false, t, { importada: imp });
+  instalarAtalhos(t);
 }
 
 /**
@@ -253,7 +371,7 @@ function aplicarEquipamento(r, eq) {
   for (const k of PARAMETROS_EQUIPAMENTO) if (eq[k] !== null && eq[k] !== undefined) r[k] = Number(eq[k]);
 }
 
-function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem = null } = {}) {
+function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem = null, importada = null } = {}) {
   const calculados = new Map();      // item → função que escreve os valores calculados da linha (% do grist, IBU...)
   let janelaItem = null;             // janela de detalhes aberta: { chave, item, aoCalcular }
   const totais = [];                 // funções que escrevem o total no cabeçalho de cada seção
@@ -836,9 +954,27 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
         "Pública (outros usuários podem ver e duplicar)")));
 
   const inicio = !r.id && !leitura ? el("section", { class: "cartao", dataset: { secao: "inicio" } },
-    origem
-      ? el("p", { class: "nota", text: `Receita nova a partir de ${origem.lote_numero ? "nº " + origem.lote_numero + " – " : ""}${origem.nome}. A anterior não muda; dados do lote e notas começam em branco.` })
-      : seletorOrigem()) : null;
+    importada ? notaImportada()
+      : origem
+        ? el("p", { class: "nota", text: `Receita nova a partir de ${origem.lote_numero ? "nº " + origem.lote_numero + " – " : ""}${origem.nome}. A anterior não muda; dados do lote e notas começam em branco.` })
+        : seletorOrigem()) : null;
+
+  /** Receita do arquivo BeerXML: de onde veio, os números do programa de origem × os daqui e o estilo que faltou. */
+  function notaImportada() {
+    const a = importada.receita.extras?.arquivo ?? {};
+    const c = calcularReceita(r);
+    const par = (rot, arq, aqui) => (arq != null ? `${rot} ${arq} → ${aqui}` : null);
+    const comparar = [
+      par("OG", a.og != null ? numeroBR(a.og, 3) : null, numeroBR(c.og, 3)),
+      par("IBU", a.ibu != null ? numeroBR(a.ibu, 0) : null, numeroBR(c.ibu, 0)),
+      par(O.unidadeCor(), a.cor_srm != null ? numeroBR(O.corParaTela(a.cor_srm), 0) : null, numeroBR(O.corParaTela(c.cor_srm), 0)),
+    ].filter(Boolean);
+    const est = importada.receita.estilo_arquivo;
+    return el("div", { class: "importada" },
+      el("p", { class: "nota", text: `Importada de “${importada.arquivo}”. Confira e toque em Salvar.` }),
+      comparar.length ? el("p", { class: "nota importada-numeros", text: `No arquivo → aqui: ${comparar.join(" · ")}` }) : null,
+      est?.nome && !r.estilo_id ? el("p", { class: "nota", text: `Estilo “${est.nome}”${est.guia ? " (" + est.guia + ")" : ""} não está no catálogo: escolha no topo.` }) : null);
+  }
 
   function seletorOrigem() {
     const s = el("select", { "aria-label": "Começar a partir de", on: { change: (e) => { if (e.target.value) { editor.sujo = false; location.hash = `#/receita/nova/${e.target.value}`; } } } },

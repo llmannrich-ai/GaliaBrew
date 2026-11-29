@@ -857,6 +857,19 @@ button.icone .ico, .app-voltar .ico { margin: 0; width: 1.35rem; height: 1.35rem
 .rc-sub { font-size: .82rem; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rc-numeros { font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 
+/* Importar BeerXML (28/11/2026): botão ao lado de "Nova receita" e janela de escolha quando o arquivo tem várias. */
+.receitas-acoes { display: flex; gap: .5rem; align-items: center; flex: none; }
+.importar-arquivo { font-size: var(--t-p); color: var(--suave); overflow-wrap: anywhere; }
+.importar-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.importar-lista li + li { border-top: 1px solid var(--linha); }
+label.importar-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; align-items: center; padding: .55rem 0; min-height: 2.75rem; cursor: pointer; }
+label.importar-item input[type="checkbox"] { width: 1.3rem; height: 1.3rem; margin: 0; }
+.importar-texto { display: grid; min-width: 0; gap: .1rem; }
+.importar-texto strong { overflow-wrap: anywhere; }
+.importar-texto .ing-sub { white-space: normal; }
+.importada .nota { margin: 0 0 .3rem; }
+.importada-numeros { font-variant-numeric: tabular-nums; }
+
 /* ---------- janelas e avisos ---------- */
 dialog { border: 1px solid var(--borda-campo); border-radius: var(--raio); padding: 1.2rem; background: var(--cartao); color: var(--tinta); max-width: min(760px, 95vw); width: 100%; }
 dialog.confirmar { max-width: 420px; }
