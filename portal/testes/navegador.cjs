@@ -157,6 +157,17 @@ async function supabaseSimulado(rota) {
 // ---- Storage (bucket fotos-brassagem da 0011): guarda os bytes enviados e aplica o limite do bucket (400 kB, JPEG) ----
 const fotosGuardadas = new Map();      // caminho → Buffer
 const BALDE = "fotos-brassagem";
+/** Põe um EXIF com DateTimeOriginal ("AAAA:MM:DD HH:MM:SS") num JPEG (logo depois do FFD8), como a foto do celular. */
+function comExif(jpeg, quando) {
+  const t = Buffer.alloc(8 + 18 + 18 + 20);
+  t.write("II", 0, "latin1"); t.writeUInt16LE(42, 2); t.writeUInt32LE(8, 4);
+  t.writeUInt16LE(1, 8); t.writeUInt16LE(0x8769, 10); t.writeUInt16LE(4, 12); t.writeUInt32LE(1, 14); t.writeUInt32LE(26, 18); t.writeUInt32LE(0, 22);
+  t.writeUInt16LE(1, 26); t.writeUInt16LE(0x9003, 28); t.writeUInt16LE(2, 30); t.writeUInt32LE(20, 32); t.writeUInt32LE(44, 36); t.writeUInt32LE(0, 40);
+  t.write(`${quando}\0`, 44, "latin1");
+  const app1 = Buffer.concat([Buffer.from("Exif\0\0", "latin1"), t]);
+  const cab = Buffer.from([0xff, 0xe1, (app1.length + 2) >> 8, (app1.length + 2) & 255]);
+  return Buffer.concat([jpeg.subarray(0, 2), cab, app1, jpeg.subarray(2)]);
+}
 function medidasJpeg(b) {
   for (let i = 2; i + 9 < b.length;) {
     if (b[i] !== 0xff) return null;
@@ -346,7 +357,7 @@ const erros = [];
     "formulário do malte mostra a fonte dos dados e o link da ficha");
   await pagina.click('dialog button:has-text("Fechar")');
   const fontes = await pagina.evaluate(async () => {
-    const m = await import("./fontes.js?v=20261129f");
+    const m = await import("./fontes.js?v=20261130a");
     return [
       { extras: { fonte: "beer-analytics.com, CC BY-SA 4.0 (via Brewtarget)" } },
       { extras: { fonte: "fontes públicas (via Brewtarget)" } },
@@ -630,7 +641,7 @@ const erros = [];
 
   // Confere o painel com o calculos.js
   const esperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129f");
+    const m = await import("./calculos.js?v=20261130a");
     return m.calcularReceita({
       volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3, perda_tina_l: 0,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }],
@@ -698,7 +709,7 @@ const erros = [];
   const textoPainel = await pagina.textContent(".painel-lote");
   const textoAgua = await pagina.textContent("section:has(h3:text('Água'))");
   const esperadoAgua = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129f");
+    const m = await import("./calculos.js?v=20261130a");
     const litros = (rot) => Number(document.querySelector(".painel-lote").textContent.match(new RegExp(rot + "[^0-9]*?([0-9]+,[0-9]) L"))[1].replace(",", "."));
     const o = { sulfato_ppm: 10, cloreto_ppm: 15 };
     const mostura = m.perfilAgua({ origem: o, sais: [{ sal: "GESSO", gramas: 6 }], litros: litros("Água da mostura") }).ions;
@@ -720,7 +731,7 @@ const erros = [];
   await qtd.fill("5,3");
   await pagina.waitForSelector('.vital [data-metrica="og"] .vital-delta.visivel');
   const esperado53 = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129f");
+    const m = await import("./calculos.js?v=20261130a");
     const f = (kg) => m.calcularReceita({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" }] }).og;
     return Number(f(5.3).toFixed(3)) - Number(f(4.8).toFixed(3));
@@ -830,7 +841,7 @@ const erros = [];
   await pagina.click('dialog.alvo button:has-text("Aplicar")');
   const kgOG = Number((await qtd.inputValue()).replace(",", "."));
   const kgEsperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261129f");
+    const m = await import("./calculos.js?v=20261130a");
     return m.ajustarParaOG({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }] }, 1.047).quantidades[0];
   });
@@ -1028,7 +1039,7 @@ const erros = [];
       borda: cs.borderTopWidth, alinhado: r.top < t.bottom && r.bottom > t.top, toque: r.width >= 44 && r.height >= 44 };
   }));
   const mais390 = await botoesMais();
-  verificar(mais390.length === 6 && mais390.every((b) => b.texto === "+" && b.rotulo?.startsWith("Adicionar") && b.borda === "0px" && b.alinhado && b.toque),
+  verificar(mais390.length === 7 && mais390.every((b) => b.texto === "+" && b.rotulo?.startsWith("Adicionar") && b.borda === "0px" && b.alinhado && b.toque),
     `celular 390 px: "+" sem borda ao lado do título em todas as seções (${JSON.stringify(mais390.filter((b) => !(b.alinhado && b.toque && b.borda === "0px")))})`);
   await pagina.evaluate(() => document.querySelector('[data-secao="lupulos"]').scrollIntoView());
   await pagina.screenshot({ path: `${SAIDA}/p5e-celular-lupulos.png` });
@@ -1351,7 +1362,7 @@ const erros = [];
     await cel.waitForTimeout(150);
     return cel.evaluate(() => {
       const passam = [...document.querySelectorAll("body *")].filter((n) => {
-        if (n.closest(".lateral, .so-leitor, svg") || !n.checkVisibility()) return false;
+        if (n.closest(".lateral, .so-leitor, svg, .fotos-linha") || !n.checkVisibility()) return false;      // a linha do tempo das fotos rola por dentro
         const r = n.getBoundingClientRect();
         return r.width > 0 && (r.right > window.innerWidth + 1 || r.left < -1);
       }).map((n) => `${n.tagName.toLowerCase()}.${n.className}`);
@@ -2370,14 +2381,21 @@ const erros = [];
   await cel.waitForSelector("dialog.relatorio", { state: "detached", timeout: 3000 }).catch(() => {});
   verificar(await cel.locator("dialog.relatorio").count() === 0, "Esc fecha o relatório");
 
-  // Fotos da brassagem (seção Notas): a foto do celular é reduzida no aparelho antes de subir para o Storage.
+  // Fotos do lote (30/11/2026; antes um bloco dentro de Notas): seção própria com a LINHA DO TEMPO por etapa. A hora vem
+  // do EXIF da foto original (a redução apaga o EXIF, por isso ela vai no nome do arquivo); a Pils é de 20/04/2026.
   const idPils = (await cel.evaluate(() => location.hash)).split("/").pop();
-  const fotosTxt = () => cel.evaluate(() => ({ conta: document.querySelector(".fotos-conta").textContent, estado: document.querySelector(".fotos-estado")?.textContent ?? "", minis: document.querySelectorAll(".foto-mini").length }));
-  await cel.locator('[data-secao="notas"] .fotos').evaluate((n) => n.scrollIntoView({ block: "center" }));
+  const SEC_FOTOS = '.editor-corpo > [data-secao="fotos"]';
+  const fotosTxt = () => cel.evaluate(() => ({
+    conta: document.querySelector(".fotos-conta").textContent, estado: document.querySelector(".fotos-estado")?.textContent ?? "",
+    fMinis: document.querySelectorAll(".foto-mini").length,
+    grupos: [...document.querySelectorAll(".fotos-grupo")].map((g) => `${g.querySelector(".fotos-etapa b").textContent}: ${[...g.querySelectorAll(".foto-legenda")].map((l) => l.textContent).join(", ")}`),
+  }));
+  await cel.locator(SEC_FOTOS).evaluate((n) => n.scrollIntoView({ block: "center" }));
   await cel.waitForFunction(() => document.querySelector(".fotos-estado")?.textContent === "");
-  const botaoFoto = await cel.locator(".fotos-adicionar").boundingBox();
-  verificar((await fotosTxt()).conta === "0 de 12" && botaoFoto.height >= 44 && botaoFoto.width >= 300,
-    `fotos: bloco na seção Notas, "0 de 12", botão Adicionar foto largo para o dedo (${Math.round(botaoFoto.width)} × ${Math.round(botaoFoto.height)} px)`);
+  const faixaFoto = await cel.locator(`${SEC_FOTOS} label.foto-mais.vazio`).boundingBox();
+  verificar((await fotosTxt()).conta === "" && faixaFoto.height >= 44 && faixaFoto.width >= 300 && (await cel.locator(`${SEC_FOTOS} h3`).textContent()).trim() === "Fotos do lote"
+    && await cel.locator(`${SEC_FOTOS} button.adicionar`).count() === 1 && await cel.locator('[data-secao="notas"] .fotos').count() === 0,
+    `fotos: seção própria "Fotos do lote" (fora das Notas), + no título e faixa "Adicionar fotos do lote" larga para o dedo (${Math.round(faixaFoto.width)} × ${Math.round(faixaFoto.height)} px)`);
   // Foto de celular simulada: 4000 × 3000 cheia de detalhe (ruído), vários MB.
   const fazerFoto = (l, a) => cel.evaluate(async ([largura, altura]) => {
     const grao = document.createElement("canvas");
@@ -2397,7 +2415,7 @@ const erros = [];
     for (let i = 0; i < bytes.length; i += 32768) txt += String.fromCharCode(...bytes.subarray(i, i + 32768));
     return btoa(txt);
   }, [l, a]).then((b) => Buffer.from(b, "base64"));
-  const fotoGrande = await fazerFoto(4000, 3000);
+  const fotoGrande = comExif(await fazerFoto(4000, 3000), "2026:04:20 10:30:00");
   await cel.setInputFiles('.fotos input[type="file"]', { name: "IMG_0001.jpg", mimeType: "image/jpeg", buffer: fotoGrande });
   await cel.waitForSelector(".foto-mini");
   await cel.waitForFunction(() => /gravada/.test(document.querySelector(".fotos-estado").textContent));
@@ -2405,63 +2423,121 @@ const erros = [];
   const med1 = medidasJpeg(enviada1);
   verificar(fotoGrande.length > 2_000_000 && enviada1.length <= 300_000 && Math.max(med1.largura, med1.altura) <= 1600 && Math.abs(med1.largura / med1.altura - 4 / 3) < 0.01,
     `foto de ${(fotoGrande.length / 1e6).toFixed(1)} MB (4000 × 3000) sobe com ${Math.round(enviada1.length / 1000)} kB (${med1.largura} × ${med1.altura}), ${Math.round(fotoGrande.length / enviada1.length)}× menor`);
-  verificar(new RegExp(`^${USUARIO.id}/${idPils}/[0-9a-z-]+\\.jpg$`).test(caminho1), "foto gravada na pasta <dono>/<receita>/ do bucket fotos-brassagem");
+  verificar(new RegExp(`^${USUARIO.id}/${idPils}/[0-9a-z]+-[0-9a-f]+-t[0-9a-z]+\\.jpg$`).test(caminho1), "foto gravada na pasta <dono>/<receita>/ com a hora tirada (EXIF) no nome");
   const depois1 = await fotosTxt();
-  verificar(depois1.conta === "1 de 12" && /^Foto gravada: \d+ kB \(a original tinha [\d,]+ MB\)\.$/.test(depois1.estado), `tela mostra a economia: "${depois1.estado}"`);
-  // Foto pequena em pé não é ampliada; duas de uma vez.
+  verificar(depois1.conta === "1 de 12" && depois1.fMinis === 1 && depois1.grupos.join(" | ") === "Brassagem: 10:30" && /^Foto gravada em Brassagem: \d+ kB \(a original tinha [\d,]+ MB\)\.$/.test(depois1.estado),
+    `a foto tirada no dia da brassagem cai em "Brassagem" com a hora do EXIF (${depois1.grupos.join(" | ")}; "${depois1.estado}")`);
+  // Duas de uma vez: uma de 5 dias depois (EXIF) e uma sem EXIF (vale a hora do envio = hoje, bem depois da fermentação).
   const fotoPequena = await fazerFoto(300, 400);
-  await cel.setInputFiles('.fotos input[type="file"]', [{ name: "a.jpg", mimeType: "image/jpeg", buffer: fotoPequena }, { name: "b.jpg", mimeType: "image/jpeg", buffer: fotoPequena }]);
+  await cel.setInputFiles('.fotos input[type="file"]', [{ name: "a.jpg", mimeType: "image/jpeg", buffer: comExif(fotoPequena, "2026:04:25 09:00:00") }, { name: "b.jpg", mimeType: "image/jpeg", buffer: fotoPequena }]);
   await cel.waitForFunction(() => document.querySelectorAll(".foto-mini").length === 3 && /2 fotos gravadas/.test(document.querySelector(".fotos-estado").textContent));
   const med2 = medidasJpeg([...fotosGuardadas.values()][1]);
   verificar(med2.largura === 300 && med2.altura === 400 && fotosGuardadas.size === 3, "foto pequena (300 × 400) não é ampliada; duas fotos escolhidas de uma vez sobem as duas");
+  const fTl = (await fotosTxt()).grupos;
+  verificar(fTl.length === 3 && fTl[0] === "Brassagem: 10:30" && /^[^:]+: dia 5$/.test(fTl[1]) && !fTl[1].startsWith("Brassagem") && /^Pronta: dia \d+$/.test(fTl[2]),
+    `linha do tempo por etapa, na ordem de quando foram tiradas: ${fTl.join(" | ")}`);
   // Arquivo que não é imagem: aviso, nada sobe.
   await cel.setInputFiles('.fotos input[type="file"]', { name: "nota.txt", mimeType: "text/plain", buffer: Buffer.from("não é foto") });
   await cel.waitForSelector(".aviso.erro >> text=Não consegui ler esta imagem");
-  verificar(fotosGuardadas.size === 3 && (await fotosTxt()).minis === 3, "arquivo que não é imagem: aviso e nada é enviado");
-  await cel.locator('[data-secao="notas"] .fotos').evaluate((n) => n.scrollIntoView({ block: "center" }));
-  const grade = await cel.evaluate(() => {
+  verificar(fotosGuardadas.size === 3 && (await fotosTxt()).fMinis === 3, "arquivo que não é imagem: aviso e nada é enviado");
+  // Mudar a data da brassagem reorganiza a linha do tempo na hora (nada é regravado no Storage).
+  await tocar('.editor-corpo > [data-secao="brassagem"] button.param-todos');
+  await cel.waitForSelector("dialog.lote-janela[open]");
+  const dataLote = cel.locator('dialog.lote-janela input[type="date"]');
+  await dataLote.fill("2026-04-24");
+  await dataLote.dispatchEvent("change");
+  await tocar("dialog.lote-janela button.item-pronto");
+  await cel.waitForSelector("dialog.lote-janela", { state: "detached", timeout: 3000 }).catch(() => {});
+  const fTl2 = (await fotosTxt()).grupos;
+  verificar(fTl2[0] === "Preparação: 20/04" && /: dia 1$/.test(fTl2[1]) && fotosGuardadas.size === 3, `data da brassagem em 24/04: a foto de 20/04 vira "Preparação" e a de 25/04 "dia 1" (${fTl2.join(" | ")})`);
+  await tocar('.editor-corpo > [data-secao="brassagem"] button.param-todos');
+  await cel.waitForSelector("dialog.lote-janela[open]");
+  await dataLote.fill("2026-04-20");
+  await dataLote.dispatchEvent("change");
+  await tocar("dialog.lote-janela button.item-pronto");
+  await cel.waitForSelector("dialog.lote-janela", { state: "detached", timeout: 3000 }).catch(() => {});
+  verificar((await fotosTxt()).grupos[0] === "Brassagem: 10:30", "data de volta: a foto volta para Brassagem");
+  // Visual: miniaturas em retrato lado a lado, a linha rola para o lado por dentro e a página não.
+  await cel.locator(SEC_FOTOS).evaluate((n) => n.scrollIntoView({ block: "center" }));
+  const fMinis = await cel.evaluate(() => {
     const m = [...document.querySelectorAll(".foto-mini")].map((n) => n.getBoundingClientRect());
-    return { mesmaLinha: m.every((b) => Math.abs(b.top - m[0].top) < 1), quadrada: m.every((b) => Math.abs(b.width - b.height) < 1), lado: Math.round(m[0].width),
+    const l = document.querySelector(".fotos-linha");
+    return { mesmaLinha: m.every((r) => r.top === m[0].top), retrato: m.every((r) => r.height > r.width && r.width >= 96), rola: l.scrollWidth > l.clientWidth,
       carregadas: [...document.querySelectorAll(".foto-mini img")].every((i) => i.complete && i.naturalWidth > 0) };
   });
-  verificar(grade.mesmaLinha && grade.quadrada && grade.lado >= 110 && grade.carregadas && await larguraSobra() <= 1,
-    `390 px: 3 miniaturas quadradas por linha (${grade.lado} px), sem rolagem para o lado`);
+  verificar(fMinis.mesmaLinha && fMinis.retrato && fMinis.carregadas && await larguraSobra() <= 1,
+    `390 px: miniaturas em retrato numa linha só, carregadas (a linha ${fMinis.rola ? "rola por dentro" : "cabe"}), página sem rolagem para o lado`);
   await cel.screenshot({ path: `${SAIDA}/p6n-celular-fotos.png` });
+  // Visualizador: tela inteira, título = etapa + quando; deslizar, toque duplo, setas e tira de miniaturas.
   await tocar(".foto-mini");
   await cel.waitForSelector("dialog.foto-janela[open]");
   await cel.waitForFunction(() => document.querySelector(".foto-grande").naturalWidth > 0);
   const janFoto = await cel.locator("dialog.foto-janela").boundingBox();
-  const fotoAberta = await cel.evaluate(() => { const i = document.querySelector(".foto-grande"), b = i.getBoundingClientRect(); return { nat: i.naturalWidth, largura: Math.round(b.width), titulo: document.querySelector(".foto-janela .rel-titulo").textContent }; });
-  verificar(janFoto.x === 0 && janFoto.y === 0 && janFoto.width === 390 && janFoto.height === 844 && fotoAberta.nat === med1.largura && fotoAberta.largura === 390 && fotoAberta.titulo === "Foto 1 de 3",
-    "toque na miniatura abre a foto inteira numa janela que ocupa a tela");
+  const tituloFoto = () => cel.evaluate(() => ({ etapa: document.querySelector(".foto-etapa-txt").textContent, sub: document.querySelector(".foto-janela .foto-sub").textContent,
+    tira: document.querySelectorAll(".foto-tira-item").length, atual: [...document.querySelectorAll(".foto-tira-item")].findIndex((b) => b.classList.contains("atual")) }));
+  const fotoAberta = await cel.evaluate(() => { const i = document.querySelector(".foto-grande"), b = i.getBoundingClientRect(); return { nat: i.naturalWidth, largura: Math.round(b.width) }; });
+  const fT1 = await tituloFoto();
+  verificar(janFoto.x === 0 && janFoto.y === 0 && janFoto.width === 390 && janFoto.height === 844 && fotoAberta.nat === med1.largura && fotoAberta.largura === 390
+    && fT1.etapa === "Brassagem" && fT1.sub === "20/04/2026 às 10:30 · 1 de 3" && fT1.tira === 3 && fT1.atual === 0,
+    `toque na miniatura abre a foto inteira na tela, com a etapa e a hora ("${fT1.etapa}" · "${fT1.sub}") e a tira de 3 miniaturas`);
   await cel.screenshot({ path: `${SAIDA}/p6o-celular-foto-aberta.png` });
+  const deslizar = async (de, ate) => {
+    await toque("touchStart", de, 420);
+    for (let k = 1; k <= 6; k++) await toque("touchMove", de + ((ate - de) * k) / 6, 420);
+    await toque("touchEnd", ate, 420);
+    await cel.waitForTimeout(260);
+  };
+  await deslizar(320, 80);
+  const fT2 = await tituloFoto();
+  verificar(/ · dia 5$/.test(fT2.etapa) && fT2.sub.endsWith("2 de 3") && fT2.atual === 1, `deslizar para a esquerda = próxima foto ("${fT2.etapa}")`);
+  await deslizar(80, 320);
+  verificar((await tituloFoto()).sub.endsWith("1 de 3"), "deslizar para a direita = foto anterior");
+  await deslizar(80, 320);
+  verificar((await tituloFoto()).sub.endsWith("1 de 3") && await cel.evaluate(() => document.querySelector(".foto-grande").style.transform === ""), "na primeira foto, deslizar para a direita só resiste e volta ao lugar");
+  const toqueDuplo = async () => { for (let k = 0; k < 2; k++) { await toque("touchStart", 195, 420); await toque("touchEnd", 195, 420); await cel.waitForTimeout(60); } await cel.waitForTimeout(260); };
+  await toqueDuplo();
+  const ampliada = await cel.evaluate(() => document.querySelector(".foto-grande").style.transform);
+  await deslizar(300, 120);
+  const fT3 = await tituloFoto();
+  await toqueDuplo();
+  verificar(/scale\(2\.5\)/.test(ampliada) && fT3.sub.endsWith("1 de 3") && await cel.evaluate(() => document.querySelector(".foto-grande").style.transform === ""),
+    "toque duplo amplia 2,5× (arrastar move a foto ampliada, sem trocar de foto); outro toque duplo volta");
   await tocar('.foto-janela button[aria-label="Próxima foto"]');
-  verificar(await cel.textContent(".foto-janela .rel-titulo") === "Foto 2 de 3", "próxima foto");
+  verificar((await tituloFoto()).sub.endsWith("2 de 3"), "botão › = próxima foto");
+  await tocar(".foto-tira-item:nth-child(3)");
+  const fT4 = await tituloFoto();
+  verificar(fT4.etapa.startsWith("Pronta") && fT4.sub.endsWith("3 de 3") && /^enviada em /.test(fT4.sub) && fT4.atual === 2,
+    `tira: tocar na 3ª abre a 3ª; foto sem EXIF mostra a hora do envio ("${fT4.sub}")`);
+  await cel.keyboard.press("ArrowLeft");
+  verificar((await tituloFoto()).sub.endsWith("2 de 3"), "seta ← do teclado = foto anterior");
   await tocar(".foto-janela button.foto-excluir");
   await cel.waitForSelector("dialog.confirmar[open]");
   await tocar("dialog.confirmar button.perigo");
   await cel.waitForFunction(() => document.querySelectorAll(".foto-mini").length === 2);
-  verificar(fotosGuardadas.size === 2 && fotosGuardadas.has(caminho1) && await cel.textContent(".foto-janela .rel-titulo") === "Foto 2 de 2" && (await fotosTxt()).conta === "2 de 12",
+  const fT5 = await tituloFoto();
+  verificar(fotosGuardadas.size === 2 && fotosGuardadas.has(caminho1) && fT5.sub.endsWith("2 de 2") && fT5.tira === 2 && (await fotosTxt()).conta === "2 de 12",
     "excluir a foto (com confirmação) apaga do Storage e segue na foto seguinte");
   await tocar(".foto-janela button.rel-fechar");
   await cel.waitForSelector("dialog.foto-janela", { state: "detached", timeout: 3000 }).catch(() => {});
-  // Reabrir a receita: as fotos vêm do Storage por link assinado (a CSP precisa deixar a imagem do Supabase entrar).
+  // Reabrir a receita: as fotos vêm do Storage por link assinado (a CSP precisa deixar a imagem do Supabase entrar) e a
+  // hora tirada vem do nome do arquivo.
   let pararSaida = await responderSaida(cel);      // a receita tem alteração pendente dos testes anteriores
   await cel.evaluate(() => { location.hash = "#/receitas"; });
   await cel.waitForSelector(".receita-cartao >> text=Pils da Galia");
   await pararSaida();
   await tocar(".receita-cartao >> text=Pils da Galia");
   await cel.waitForSelector(".foto-mini");
-  await cel.locator('[data-secao="notas"] .fotos').evaluate((n) => n.scrollIntoView({ block: "center" }));
+  await cel.locator(SEC_FOTOS).evaluate((n) => n.scrollIntoView({ block: "center" }));
   await cel.waitForFunction(() => [...document.querySelectorAll(".foto-mini img")].every((i) => i.complete && i.naturalWidth > 0));
   const reaberta = await cel.evaluate(() => [...document.querySelectorAll(".foto-mini img")].map((i) => new URL(i.src).host + "|" + i.naturalWidth));
-  verificar(reaberta.length === 2 && reaberta[0] === `hzomsyfujxakcuaaedmh.supabase.co|${med1.largura}` && (await fotosTxt()).conta === "2 de 12",
-    "ao reabrir a receita as 2 fotos aparecem, vindas do Storage");
+  const fTl3 = (await fotosTxt()).grupos;
+  verificar(reaberta.length === 2 && reaberta[0] === `hzomsyfujxakcuaaedmh.supabase.co|${med1.largura}` && (await fotosTxt()).conta === "2 de 12" && fTl3[0] === "Brassagem: 10:30",
+    `ao reabrir a receita as 2 fotos aparecem, vindas do Storage, na mesma linha do tempo (${fTl3.join(" | ")})`);
   await cel.setViewportSize({ width: 320, height: 640 });
   await cel.waitForTimeout(200);
-  await cel.locator('[data-secao="notas"] .fotos').evaluate((n) => n.scrollIntoView({ block: "center" }));
-  verificar(await larguraSobra() <= 1 && await cel.evaluate(() => { const m = [...document.querySelectorAll(".foto-mini")].map((n) => n.getBoundingClientRect()); return m[0].top === m[1].top && m[1].right <= window.innerWidth; }),
-    "320 px: fotos sem rolagem para o lado");
+  await cel.locator(SEC_FOTOS).evaluate((n) => n.scrollIntoView({ block: "center" }));
+  verificar(await larguraSobra() <= 1 && await cel.evaluate(() => { const m = [...document.querySelectorAll(".foto-mini")].map((n) => n.getBoundingClientRect()); return m[0].top === m[1].top; }),
+    "320 px: fotos sem rolagem da página para o lado");
   await cel.screenshot({ path: `${SAIDA}/p6p-celular-fotos-320.png` });
   await cel.setViewportSize({ width: 390, height: 844 });
   // Receita nova (ainda sem id): só o aviso.
@@ -2932,6 +3008,20 @@ const erros = [];
   verificar((await cel.textContent('.editor-corpo > [data-secao="notas"]')).includes("Moagem 1,1 mm. Dry hop no 3º dia."),
     "clean K5: nota escrita na janela aparece no resumo");
   await cel.screenshot({ path: `${SAIDA}/p7a-clean-receita.png` });
+  {
+    // Clean: as fotos ficam À VISTA na página (até 29/11/2026 só dentro da janela das Notas), entre a Brassagem e as Notas.
+    const fc = await cel.evaluate(() => {
+      const secs = [...document.querySelectorAll(".editor-corpo > .cartao")].map((n) => n.dataset.secao);
+      const sec = document.querySelector('.editor-corpo > [data-secao="fotos"]');
+      sec.scrollIntoView({ block: "center" });
+      return { ordem: secs.slice(secs.indexOf("brassagem"), secs.indexOf("brassagem") + 3).join(" > "), minis: sec.querySelectorAll(".foto-mini").length,
+        etapas: [...sec.querySelectorAll(".fotos-etapa b")].map((b) => b.textContent).join(", "), resumida: sec.classList.contains("resumida") };
+    });
+    verificar(fc.ordem === "brassagem > fotos > notas" && fc.minis >= 1 && !fc.resumida && fc.etapas.startsWith("Brassagem"),
+      `clean: fotos do lote à vista na página, em linha do tempo (${fc.etapas}), entre a Brassagem e as Notas`);
+    await cel.waitForTimeout(150);
+    await cel.screenshot({ path: `${SAIDA}/p7p-clean-fotos.png` });
+  }
   {
     const nm = await nomeMalteInteiro();
     verificar(nm.inteiro && nm.linhas >= 2 && nm.dentro, `clean ${await cel.evaluate(() => innerWidth)} px: nome longo do malte inteiro na ficha (${nm.linhas} linhas)`);

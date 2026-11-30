@@ -1,6 +1,6 @@
 // icones.js — ícones do GaliaBrew, desenho próprio (grade 24 × 24, traço 1,75, pontas arredondadas, cor = texto).
 // Em JS (e não num arquivo .svg): saem pelo svg() do ui.js, sem requisição extra e dentro da CSP.
-import { svg } from "./ui.js?v=20261129f";
+import { svg } from "./ui.js?v=20261130a";
 
 // Cada ícone = lista de elementos [tag, atributos]. "c" = círculo, "p" = caminho, "e" = elipse.
 // Atributo no elemento vale sobre o do <svg> (ex.: fill/stroke de parte cheia, stroke-width de traço fino).
@@ -102,6 +102,8 @@ export const DESENHOS = {
   parametros_min: [["p", { d: "M4 8h3M11 8h9M4 16h9M17 16h3" }], ["c", { cx: 9, cy: 8, r: 2 }], ["c", { cx: 15, cy: 16, r: 2 }]],
   // linhas de texto
   notas_min: [["p", { d: "M5 7h14M5 12h14M5 17h8" }]],
+  // câmera (fotos do lote)
+  foto_min: [["p", { d: "M4.5 8h3l1.5-2.5h6L16.5 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" }], ["c", { cx: 12, cy: 13.2, r: 3.3 }]],
   // etiqueta
   geral_min: [["p", { d: "M4 12V4h8l8 8-8 8z" }]],
   desfazer: [["p", { d: "M9 13.5L4.5 9 9 4.5" }], ["p", { d: "M4.5 9H14a5.5 5.5 0 0 1 0 11h-3" }]],

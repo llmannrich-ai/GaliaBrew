@@ -1,21 +1,21 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261129f";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261129f";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "./faixas.js?v=20261129f";
-import { sb, sessao, preferencias } from "./estado.js?v=20261129f";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261129f";
-import { abrirBusca } from "./busca.js?v=20261129f";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261129f";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261129f";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261129f";
-import * as O from "./opcoes.js?v=20261129f";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261129f";
-import { icone } from "./icones.js?v=20261129f";
-import { abrirMenu } from "./menu.js?v=20261129f";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261129f";
-import { abrirRelatorio } from "./relatorio.js?v=20261129f";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261129f";
-import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261129f";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261130a";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261130a";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "./faixas.js?v=20261130a";
+import { sb, sessao, preferencias } from "./estado.js?v=20261130a";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261130a";
+import { abrirBusca } from "./busca.js?v=20261130a";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261130a";
+import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261130a";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261130a";
+import * as O from "./opcoes.js?v=20261130a";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261130a";
+import { icone } from "./icones.js?v=20261130a";
+import { abrirMenu } from "./menu.js?v=20261130a";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261130a";
+import { abrirRelatorio } from "./relatorio.js?v=20261130a";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261130a";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261130a";
 
 // sujo = há alteração não salva; salvar = a gravação do editor aberto (null fora dele ou na só leitura).
 const editor = { sujo: false, salvar: null };
@@ -2436,9 +2436,18 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
   });
 
   const notas = el("section", { class: "cartao", dataset: { secao: "notas" } }, tituloSecao("notas", "Notas"),
-    el("textarea", { rows: 4, maxlength: 8000, disabled: des, value: r.notas ?? "", "aria-label": "Notas", on: { input: (e) => { r.notas = e.target.value; mudou(); } } }),
-    // Fotos da brassagem: gravadas na hora no Storage (fora do Salvar e do desfazer); não vão na cópia "a partir de".
-    blocoFotos({ receitaId: r.id, dono: r.dono, leitura }));
+    el("textarea", { rows: 4, maxlength: 8000, disabled: des, value: r.notas ?? "", "aria-label": "Notas", on: { input: (e) => { r.notas = e.target.value; mudou(); } } }));
+
+  // Fotos do lote (30/11/2026; antes ficavam dentro de Notas): linha do tempo por etapa da brassagem, pela hora em que
+  // cada foto foi tirada, a data da brassagem e os dias da fermentação. Gravadas na hora no Storage (fora do Salvar e do
+  // desfazer); não vão na cópia "a partir de". Na leitura (receita de outro), a seção some sem fotos.
+  let secFotos = null;
+  const fotosLote = blocoFotos({ receita: r, leitura, aoPedirData: des ? null : () => abrirLote(),
+    aoContar: (n) => { if (secFotos) secFotos.hidden = leitura && !n; } });
+  secFotos = el("section", { class: "cartao fotos-secao", dataset: { secao: "fotos" }, hidden: leitura },
+    el("div", { class: "titulo-linha" }, tituloSecao("foto", "Fotos do lote", " ", fotosLote.conta), fotosLote.botao),
+    fotosLote.corpo);
+  aoRecalcular.push(() => fotosLote.atualizar());
 
   // Brassagem: nº e data no título, OG/FG/volume real à vista; "Todos" abre a janela com o resto.
   const brassagem = el("section", { class: "cartao parametros", dataset: { secao: "brassagem" } },
@@ -2458,9 +2467,9 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
     for (const b of [pNumeros, pVolumes, pAgua]) b.open = true;
     resumos = {
       agua: aguaClean,
-      notas: secaoResumida("notas", "Notas e fotos", notas, () => {
+      notas: secaoResumida("notas", "Notas", notas, () => {
         const t = String(r.notas ?? "").trim().replace(/\s+/g, " ");
-        return [{ nome: t ? (t.length > 90 ? `${t.slice(0, 90)}…` : t) : "Sem notas", sub: "Notas e fotos da brassagem" }];
+        return [{ nome: t ? (t.length > 90 ? `${t.slice(0, 90)}…` : t) : "Sem notas", sub: "Notas da brassagem" }];
       }),
     };
   }
@@ -2477,8 +2486,8 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
   const corpo = el("div", { class: "editor" },
     el("div", { class: "editor-corpo" },
       ...(resumos
-        ? [inicio, lote, fermentaveis, lupulos, leveduras, mostura, fermentacao, resumos.agua, outros, brassagem, resumos.notas]
-        : [inicio, lote, fermentaveis, lupulos, leveduras, agua, outros, mostura, fermentacao, brassagem, geral, notas])),
+        ? [inicio, lote, fermentaveis, lupulos, leveduras, mostura, fermentacao, resumos.agua, outros, brassagem, secFotos, resumos.notas]
+        : [inicio, lote, fermentaveis, lupulos, leveduras, agua, outros, mostura, fermentacao, brassagem, geral, notas, secFotos])),
     ficha ? null : painel);
   // Mudar de campo fecha o passo do histórico (cada campo editado = um passo).
   for (const n of [topo, corpo]) {

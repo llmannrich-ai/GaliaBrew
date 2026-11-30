@@ -93,7 +93,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Teste `supabase/testes/0001_rls.sql`: 18 verificações ok em 22/11/2026 (refeito após a 0002).
 
 ## Cálculos (`portal/calculos.js`, 22/11/2026, migração 0002)
-- Testes: `node --test portal/testes/*.test.mjs` (59 testes, com os do pdf.js, das faixas da roleta, do modulepreload, das imagens de abertura, do leitor de BeerXML e do tamanho do texto). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
+- Testes: `node --test portal/testes/*.test.mjs` (66 testes, com os do pdf.js, das fotos do lote (fotos-tempo.js), das faixas da roleta, do modulepreload, das imagens de abertura, do leitor de BeerXML e do tamanho do texto). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
   de exemplo do banco padrão dele (`portal/testes/gabarito-brewtarget.json`; a Rauchbier ficou fora: o OG gravado lá
   não confere com os próprios ingredientes). IBU pela tabela de Tinseth; ABV pela tabela do HMRC.
 - Regras: açúcar = kg × rendimento × (1 − umidade); grão/adjunto na mostura leva a eficiência; extrato, açúcar, mel,
@@ -120,7 +120,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - HTML + módulos JS sem build: `index.html`, `app.js` (login, rotas `#/receitas`, `#/receita/<id|nova>`,
   `#/cadastros/<tabela>`, `#/perfil`), `menu.js` (menu lateral), `estado.js` (cliente Supabase, sessão, preferências), `ui.js` (DOM e números
   pt-BR), `opcoes.js` (listas = CHECK do banco; cor na tela em EBC ou SRM, escolha no perfil), `cadastros.js`,
-  `receitas.js`, `vital.js` (barra vital do editor), `busca.js` (busca de ingrediente e de estilo), `alvos.js` (chegar à OG / ao IBU), `icones.js` (ícones próprios), `relatorio.js` + `pdf.js` (relatório da receita em PDF), `beerxml.js` (importar BeerXML), `graficos.js` (grist e linha do tempo), `tema.js` (temas de cor), `calculos.js`, `style.css`, `_headers` (CSP e cabeçalhos de segurança do Cloudflare Pages).
+  `receitas.js`, `fotos.js` + `fotos-tempo.js` (fotos do lote), `vital.js` (barra vital do editor), `busca.js` (busca de ingrediente e de estilo), `alvos.js` (chegar à OG / ao IBU), `icones.js` (ícones próprios), `relatorio.js` + `pdf.js` (relatório da receita em PDF), `beerxml.js` (importar BeerXML), `graficos.js` (grist e linha do tempo), `tema.js` (temas de cor), `calculos.js`, `style.css`, `_headers` (CSP e cabeçalhos de segurança do Cloudflare Pages).
 - supabase-js 2.119.2 dentro do repositório (`vendor/supabase-2.119.2.js`, MIT, com SRI no index.html): o site não
   depende de CDN e a CSP fica `script-src 'self'`. Trocar de versão = arquivo novo com a versão no nome + SRI novo.
 - Texto do usuário só por textContent (`el()`/`preencher()` do ui.js); nunca innerHTML com dado. O `append` nativo
@@ -155,7 +155,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Receita de outro usuário (pública) abre só para leitura; "Duplicar para mim" grava cópia nova, privada, sem a
   ligação com cadastro/equipamento que a pessoa não enxerga (os dados copiados vão junto).
 - Teste no navegador: `node portal/testes/navegador.cjs` (Chromium + Supabase simulado em memória + CSP do _headers;
-  509 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
+  519 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
   cartão em 1024/1280/1366/1440 px), cadastros com vírgula, busca (acento, teclado, sem filtros, recentes, 901 leveduras), ±/setas,
   arrastar e mover pelo teclado, detalhes/remover, desfazer/refazer, chegar à OG/IBU, sem cadeado, referência, barra vital x calculos.js, estados do estilo, diferença após
   mudança, barra à vista com a página rolada (1366 px e celular 390 px), tablet 1024 px, modo escuro, salvar/reabrir,
@@ -234,7 +234,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261129f.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261130a.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e ilustração do responsável no pé (ver "Arte do pé do menu"). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura
@@ -750,7 +750,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   definer porque a política não pode consultar a própria tabela; `search_path = ''`, execute só para authenticated);
   apagar = minha pasta (vale para foto de receita já excluída). Sem update. Delete por SQL em `storage.objects` é
   bloqueado pelo Supabase (gatilho `protect_objects_delete`): apagar foto só pela API (o portal faz).
-- Portal (`portal/fotos.js`): bloco "Fotos da brassagem" dentro da seção Notas. `comprimirFoto`: `<img>` (respeita a
+- Portal (`portal/fotos.js`): desde 30/11/2026 seção própria "Fotos do lote" (ver "Fotos do lote em linha do tempo"; antes um bloco dentro da seção Notas). `comprimirFoto`: `<img>` (respeita a
   orientação EXIF do celular) → canvas → JPEG; lado maior 1600 px nas qualidades 0,78/0,66/0,54; se passar de 300 kB
   diminui o lado em 20% (até ~700 px) e repete; foto pequena não é ampliada. Foto é gravada NA HORA (fora do Salvar e
   do desfazer); receita nova pede para salvar antes. Miniaturas 3 por linha no celular (links assinados de 1 h), toque
@@ -1107,3 +1107,34 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   do catálogo que tenha esses extras. A enzima NÃO entra em nenhum cálculo (AMG/NOLO mudariam a FG: só avisado na nota).
 - Teste `supabase/testes/0013_enzimas_prodooze.sql`: 6 ok (ensaiado antes em transação desfeita). Advisors: sem aviso
   novo. Navegador: "outros: enzima do catálogo entra na mostura..." (captura `p6b2-celular-enzima`).
+
+## Fotos do lote em linha do tempo (30/11/2026, pedido do responsável: "algo inteligente para mostrar as fotos"; sem migração)
+- As fotos saíram de dentro das Notas (no Clean ficavam escondidas na janela do resumo) e viraram a seção própria
+  "Fotos do lote" (`data-secao="fotos"`, ícone `foto`/`foto_min`): no Clean entre a Brassagem e as Notas; no Completo no
+  fim, depois das Notas. O resumo das Notas no Clean passou a se chamar só "Notas". Receita de outro (leitura) sem
+  fotos: a seção some (`aoContar`).
+- LINHA DO TEMPO que rola para o lado (`.fotos-linha`, até a borda do cartão: `--fotos-sangria`), um grupo por ETAPA com
+  traço contínuo e ponto, nome + data em cima e miniaturas em retrato (104 × 136 px) com a legenda embaixo: Preparação
+  (antes da brassagem; data) · Brassagem (o dia; HORA) · cada passo da fermentação pelo nome (Primária, Cold crash...;
+  "dia N" contado da brassagem) · Envase (até 7 dias depois do último passo) · Pronta. Sem passos de fermentação = 21 dias
+  de "Fermentação". Sem data da brassagem: grupos "Dia N" desde a 1ª foto e o link "Informe a data da brassagem para
+  separar as fotos por etapa ›" (abre a janela do lote). "+" no título e bloco "Mais fotos" no fim da linha; sem fotos,
+  faixa larga "Adicionar fotos do lote". Mudar a data ou os dias da fermentação reorganiza na hora (`atualizar()` no
+  `aoRecalcular`, só se data/fermentação/fotos mudaram; os botões das miniaturas são reaproveitados).
+- HORA DA FOTO: lida do EXIF da ORIGINAL antes de reduzir (o canvas apaga o EXIF): DateTimeOriginal (+ OffsetTimeOriginal
+  se houver) > DateTimeDigitized > DateTime do IFD0 > data do arquivo (se tiver mais de 5 min) > hora do envio. Vai no
+  NOME do arquivo no Storage: `<envio base36>-<sorteio>-t<tirada base36>.jpg` (o prefixo segue sendo a ordem de envio;
+  fotos antigas sem `-t` usam a hora do envio e o visualizador diz "enviada em ...").
+- `portal/fotos-tempo.js`: módulo puro (`dataExif`, `quandoTirada`, `nomeDaFoto`, `tempoDoNome`, `etapaDaFoto`,
+  `linhaDoTempo`, `descricaoDaFoto`), testado em `portal/testes/fotos-tempo.test.mjs` (fuso de São Paulo, JPEG com EXIF
+  montado no teste, little e big endian).
+- Visualizador (`dialog.foto-janela`) escuro de tela inteira: título = etapa ("Primária · dia 5") e "25/04/2026 às 14:32 ·
+  2 de 7"; DESLIZAR o dedo troca de foto (na 1ª/última resiste e volta), TOQUE DUPLO amplia 2,5× no ponto tocado (de novo
+  volta), PINÇA amplia até 4×, arrastar move a foto ampliada; ‹ › e ← → do teclado; tira de miniaturas no pé (a atual
+  marcada); a vizinha é pré-carregada. Fecha por ×, Esc ou troca de rota e a linha do tempo rola até a foto vista. Gestos
+  por pointer events (`touch-action: none` só na área da foto). Excluir como antes.
+- Teste do navegador (celular 390/320 px): seção própria fora das Notas, EXIF no nome, foto de 20/04 10:30 em "Brassagem",
+  de 25/04 em "dia 5", sem EXIF em "Pronta", trocar a data reorganiza, deslizar, toque duplo, tira, ←, excluir, reabrir
+  mantém a linha do tempo; Clean: seção à vista entre Brassagem e Notas. Capturas `p6n-celular-fotos` (390), `p6o-celular-
+  foto-aberta`, `p6p-celular-fotos-320`, `p7p-clean-fotos`. Falta conferir no iPhone real: se o Safari entrega o EXIF da
+  foto escolhida na galeria (o iOS converte HEIC para JPEG ao escolher; se vier sem data, cai na hora do envio) e os gestos.

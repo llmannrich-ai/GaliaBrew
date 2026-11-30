@@ -1661,32 +1661,92 @@ button.ph-acido { margin-top: .5rem; }
   .perfil-agua td button.info { margin-left: .1rem; }
 }
 
-/* Fotos da brassagem (seção Notas): miniaturas quadradas (3 por linha no celular) e janela para ver a foto inteira. */
-.fotos { margin-top: 1rem; }
-.fotos-cab { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
-.fotos-cab h4 { margin: 0 0 .4rem; }
-.fotos-conta { font-size: calc(var(--t-p) * var(--fs-rotulo)); color: var(--suave); font-variant-numeric: tabular-nums; }
-.fotos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .4rem; }
-.fotos-grade:empty { display: none; }
-button.foto-mini { padding: 0; border: 1px solid var(--borda-campo); border-radius: var(--raio-p); background: var(--painel); overflow: hidden; aspect-ratio: 1; display: block; }
+/* Fotos do lote (30/11/2026; antes um bloco dentro de Notas): LINHA DO TEMPO que rola para o lado, um grupo por etapa
+   da brassagem (Brassagem, Primária, Cold crash, Envase...) com o nome e a data em cima, num traço com um ponto, e as
+   miniaturas em retrato com a hora/dia escritos embaixo. Tocar abre o visualizador escuro de tela inteira. */
+/* A linha rola até a borda do cartão (sangria = margem interna da seção em cada layout). */
+.fotos-secao { --fotos-sangria: 1rem; }
+.fotos-linha {
+  display: flex; align-items: flex-start; gap: 1rem; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity; scrollbar-width: thin; -webkit-overflow-scrolling: touch;
+  padding: .1rem var(--fotos-sangria) .55rem; margin-inline: calc(-1 * var(--fotos-sangria)); scroll-padding-inline: var(--fotos-sangria);
+}
+.fotos-grupo { flex: none; display: flex; flex-direction: column; gap: .4rem; scroll-snap-align: start; }
+.fotos-etapa {
+  position: relative; display: flex; align-items: baseline; gap: .45rem; padding: .7rem 1rem 0 0; margin-right: -1rem; white-space: nowrap;
+  border-top: 2px solid color-mix(in srgb, var(--pp-cor, var(--destaque)) 40%, transparent);
+}
+.fotos-etapa::before {
+  content: ""; position: absolute; left: 0; top: -6px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--pp-cor, var(--destaque)); box-shadow: 0 0 0 2px var(--pp, var(--cartao));
+}
+.fotos-etapa b { font-size: calc(var(--t-p) * var(--fs-texto)); font-weight: 700; color: var(--tinta); }
+.fotos-etapa span { font-size: calc(.8125rem * var(--fs-rotulo)); color: var(--suave); font-variant-numeric: tabular-nums; }
+.fotos-minis { display: flex; gap: .4rem; }
+button.foto-mini {
+  position: relative; flex: none; width: 6.5rem; height: 8.5rem; padding: 0; border: none; border-radius: var(--raio-p);
+  background: var(--painel); overflow: hidden; display: block; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tinta) 10%, transparent);
+}
 .foto-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto-legenda {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 1.1rem .45rem .3rem; text-align: left;
+  background: linear-gradient(transparent, rgb(0 0 0 / .72)); color: #fff; font-weight: 700;
+  font-size: calc(.8125rem * var(--fs-rotulo)); font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgb(0 0 0 / .6);
+}
+button.foto-mini:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+/* "+ Mais fotos" no fim da linha (do tamanho de uma miniatura); sem fotos, vira uma faixa larga. */
+label.foto-mais {
+  flex: none; align-self: flex-end; width: 6.5rem; height: 8.5rem; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: .35rem; border: 2px dashed color-mix(in srgb, var(--pp-cor, var(--destaque)) 55%, transparent);
+  border-radius: var(--raio-p); color: var(--destaque-escuro); font-weight: 700; text-align: center; padding: .4rem;
+  font-size: calc(var(--t-p) * var(--fs-texto)); cursor: pointer; touch-action: manipulation;
+}
+label.foto-mais svg { width: 1.6rem; height: 1.6rem; }
+label.foto-mais.vazio { width: 100%; height: auto; min-height: 3.5rem; flex-direction: row; align-self: stretch; }
+label.foto-mais.desligado { opacity: .55; pointer-events: none; }
+.fotos-linha.so-adicionar { overflow: visible; padding-bottom: 0; }
+button.fotos-sem-data {
+  display: block; width: 100%; margin-top: .5rem; min-height: 2.75rem; padding: .4rem 0; text-align: left; border: none;
+  background: transparent; color: var(--destaque-escuro); font-weight: 600; font-size: calc(var(--t-p) * var(--fs-texto));
+}
+button.fotos-sem-data[hidden] { display: none; }
+.fotos-estado { margin: .4rem 0 0; }
 .fotos-estado:empty { display: none; }
-.fotos-adicionar { position: relative; margin-top: .6rem; min-height: 2.75rem; gap: .45rem; background: var(--cartao); }
-.fotos-adicionar:focus-within { outline: 2px solid var(--destaque); outline-offset: 2px; }
-.fotos-adicionar.desligado { opacity: .6; cursor: default; pointer-events: none; }
-.fotos-dica { margin-bottom: 0; }
-dialog.foto-janela { padding: 0; width: 100%; max-width: min(900px, 96vw); height: min(92vh, 1100px); max-height: 92vh; overflow: hidden; }
+button.fotos-adicionar:disabled { opacity: .45; }
+
+/* Visualizador: tudo escuro (a foto aparece melhor), título = etapa + quando; deslizar, pinça e toque duplo na foto;
+   tira de miniaturas no pé com a atual marcada. Cores fixas: texto #f3ece2 no #0c0a09 (16:1). */
+dialog.foto-janela {
+  padding: 0; width: 100%; max-width: min(900px, 96vw); height: min(92vh, 1100px); max-height: 92vh; overflow: hidden;
+  background: #0c0a09; color: #f3ece2; border-color: #2a241e;
+}
 dialog.foto-janela[open] { display: flex; flex-direction: column; }
+.foto-janela .rel-topo, .foto-janela .foto-pe { background: #0c0a09; border-color: #2a241e; }
+.foto-janela .rel-topo button.rel-fechar { color: #f3ece2; background: transparent; }
+.foto-janela .rel-titulo strong { color: #f3ece2; }
+.foto-janela .rel-titulo .foto-sub, .foto-janela .rel-titulo .foto-sub span { color: #c9bfb2; }
+.foto-janela .rel-titulo .foto-sub { font-size: calc(var(--t-p) * var(--fs-rotulo)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .foto-janela button.foto-excluir { flex: none; min-height: 2.75rem; }
-.foto-area { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #0c0a09; }
-.foto-grande { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
-.foto-pe { display: flex; justify-content: center; gap: 1.2rem; padding: .4rem .7rem; border-top: 1px solid var(--linha); background: var(--cartao); }
-.foto-pe button.icone { width: 3.5rem; height: 2.75rem; padding: 0; justify-content: center; font-size: calc(1.5rem * var(--fs-icone)); color: var(--tinta); }
+.foto-area { -webkit-tap-highlight-color: transparent; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.foto-grande { max-width: 100%; max-height: 100%; object-fit: contain; display: block; transform-origin: center; will-change: transform; -webkit-user-drag: none; }
+.foto-pe { display: flex; align-items: center; gap: .4rem; padding: .45rem .5rem; border-top: 1px solid var(--linha); }
+.foto-pe button.icone {
+  flex: none; width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; font-size: calc(1.5rem * var(--fs-icone));
+  color: #f3ece2; background: transparent; border-color: #3a3229;
+}
+.foto-pe button.icone:disabled { opacity: .35; }
+.foto-tira { flex: 1; min-width: 0; display: flex; gap: .3rem; overflow-x: auto; scrollbar-width: none; padding: 3px; justify-content: safe center; }
+.foto-tira::-webkit-scrollbar { display: none; }
+button.foto-tira-item { flex: none; width: 2.6rem; height: 2.6rem; padding: 0; border: none; border-radius: 5px; overflow: hidden; opacity: .55; background: #2a241e; }
+button.foto-tira-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+button.foto-tira-item.atual { opacity: 1; outline: 2px solid #f3ece2; outline-offset: 1px; }
 @media (max-width: 640px) {
-  .fotos-grade { grid-template-columns: repeat(3, 1fr); }
-  .fotos-adicionar { width: 100%; }
+  .fotos-secao { --fotos-sangria: var(--lado); }
+  :root[data-layout="clean"] .fotos-secao { --fotos-sangria: .9rem; }
   dialog.foto-janela { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: none; border-radius: 0; }
-  .foto-pe { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
+  .foto-janela .rel-topo { padding-top: max(.5rem, env(safe-area-inset-top)); }
+  .foto-pe { padding-bottom: max(.45rem, env(safe-area-inset-bottom)); }
 }
 
 /* ---------- Roleta (23/11/2026, pedido do responsável): escolher número girando rodas, no lugar do teclado ----------
