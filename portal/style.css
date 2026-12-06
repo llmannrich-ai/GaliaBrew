@@ -2213,3 +2213,46 @@ button.agua-link:hover { background: none; border-color: transparent; color: var
 /* Passo da fermentação na janela do passo (Clean, 29/11/2026): o seletor ocupa a linha toda para "Descanso de diacetil"
    caber inteiro; temperatura e dias ficam lado a lado embaixo. */
 .passo-janela .grade-form > label:has(select[aria-label="Passo da fermentação"]) { grid-column: 1 / -1; }
+
+/* ---------- Clean K7: ritmo único (06/12/2026, pedido do responsável: "a distância entre os grupos de informações
+   está diferente; layout mais moderno"). Só celular (≤ 640 px), só no layout Clean.
+   Uma escala só: 12 px entre cartões, 16 px de margem dentro do cartão, cabeçalho de 52 px em todas as seções, linha
+   fina do cabeçalho na mesma margem das linhas (não de ponta a ponta), "+" alinhado à borda do conteúdo.
+   Seção vazia vira só o cabeçalho (o "+" já diz o que fazer). Lote: nº em cima, data embaixo (sem o "·" solto). ---------- */
+@media (max-width: 640px) {
+  :root[data-layout="clean"] { --k-vao: .75rem; --k-pad: 1rem; --k-cab: 3.25rem; }
+
+  /* vão igual entre todos os cartões; o cartão dos números fica na vaga, que leva a margem (antes: 0 px até Parâmetros) */
+  :root[data-layout="clean"] .vital-vaga { margin: 0 0 var(--k-vao); }
+  :root[data-layout="clean"] .vital.no-topo:not(.com-teclado) { margin-bottom: 0; padding: .55rem var(--k-pad) .35rem; }
+  :root[data-layout="clean"] .estilo-topo { margin-bottom: 0; }
+
+  /* cartão: mesma margem de 16 px dos lados e embaixo */
+  :root[data-layout="clean"] .editor-corpo > .cartao { padding: 0 var(--k-pad) .5rem; }
+  :root[data-layout="clean"] .editor-corpo > .cartao > .titulo-linha {
+    min-height: var(--k-cab); margin: 0 0 .15rem; padding: .35rem 0; gap: .6rem; align-items: center;
+  }
+  :root[data-layout="clean"] .editor-corpo > .cartao > .titulo-linha > :last-child:is(button, .acoes) { margin-right: 0; }
+  :root[data-layout="clean"] .editor-corpo button.adicionar { margin: 0; flex: none; }
+  /* Parâmetros e Brassagem: a mesma folga das outras seções entre a linha do título e o conteúdo */
+  :root[data-layout="clean"] .editor-corpo > .cartao > .param-resumo { margin-top: .5rem; }
+  /* totais do título numa linha só (o extra, ex. "3,9 L/kg água/malte", fica menor embaixo e à direita) */
+  :root[data-layout="clean"] .titulo-linha h3 .total-secao.destaque { white-space: nowrap; }
+
+  /* linhas: separador inteiro na largura do conteúdo, altura mínima igual (48 px) */
+  :root[data-layout="clean"] .editor-corpo .ing.ficha { min-height: 3rem; }
+
+  /* resumo da inoculação: mesmo vão das linhas, sem sobra embaixo do cartão */
+  :root[data-layout="clean"] [data-secao="leveduras"] button.pitch-resumo { margin: .35rem 0 .15rem; }
+
+  /* seção vazia (só o "Nenhum."): fica só o cabeçalho, sem a linha fina */
+  :root[data-layout="clean"] .editor-corpo > .cartao:has(> .linhas-ing > .ing-vazio:only-child) { padding-bottom: 0; }
+  :root[data-layout="clean"] .editor-corpo > .cartao:has(> .linhas-ing > .ing-vazio:only-child) > .titulo-linha { border-bottom: none; margin: 0; }
+  :root[data-layout="clean"] .editor-corpo > .cartao > .linhas-ing > .ing-vazio:only-child { display: none; }
+
+  /* cabeçalho da receita: "Lote nº 104" em cima e a data embaixo, sem o "·" solto no fim da linha */
+  :root[data-layout="clean"] .topo-clean { padding: .75rem calc(var(--lado) + .35rem) var(--k-vao); }
+  :root[data-layout="clean"] .topo-linha button.topo-meta { display: grid; justify-items: start; gap: .05rem; line-height: 1.15; }
+  :root[data-layout="clean"] .topo-linha button.topo-meta .meta-sep { display: none; }
+  :root[data-layout="clean"] .topo-linha button.topo-meta .meta-data { font-size: calc(.8125rem * var(--fs-rotulo)); font-weight: 550; }
+}

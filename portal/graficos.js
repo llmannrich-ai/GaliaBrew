@@ -96,7 +96,8 @@ export function linhaFervura({ aoTocar } = {}) {
         b.style.bottom = `${20 + nivel.get(p) * 14}px`;     // centro no eixo; empilha se coincidir
         return b;
       }));
-    const marcas = [ferv, Math.round(ferv / 2), 0].map((m) => {
+    // O "0" (fim da fervura) encostava no rótulo "whirlpool"/"dry hop" logo ao lado ("0dry hop"): com zona depois, ela marca o fim.
+    const marcas = [ferv, Math.round(ferv / 2), ...(zWp || zDh ? [] : [0])].map((m) => {
       const s = el("span", { class: "tempo-marca", text: m === ferv ? `${m} min` : String(m) });
       s.style.left = `${zFerv * (1 - m / ferv)}%`;
       return s;
