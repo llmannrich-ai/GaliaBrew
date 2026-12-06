@@ -1046,6 +1046,13 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Malta), nomes de estilo usados assim no Brasil (Pilsner, Pilsen, Pale Ale, Munich, Vienna, Abbey, Stout), variedades
   de lúpulo e "Lupulin Pellets" (linha da Hopsteiner), e as 897 leveduras (nome comercial do pacote: US-05, London Ale III).
 - Receitas antigas NÃO mudam (guardam cópia do nome, regra 5); só ingrediente adicionado depois vem em português.
+- Receitas antigas em português (06/12/2026, pedido do responsável; exceção à regra 5 só no NOME):
+  `ferramentas/brewfather/traduzir-ingredientes.sql` troca o nome do malte/lúpulo já gravado pelo nome atual do catálogo
+  quando o nome da receita é o inglês dele (`extras.nome_original`; item ligado = o do próprio item; sem ligação = o
+  único nome português daquele inglês). Prévia, troca numa transação com cópia em `bkp.traducao_ingredientes_20261206`
+  (schema fora da API), lista do que sobrou em inglês e o desfazer. Testado num Postgres local; AINDA NÃO RODADO NO
+  BANCO (a sessão de 06/12 não tinha o conector da org Versa): rodar pelo MCP na org Versa ou colar no SQL Editor.
+  Nomes do Brewfather que não são iguais aos do catálogo continuam em inglês (a consulta 3 lista).
 - `classificarMalte` (pH) já reconhece os nomes novos (acid → acidificado; torrad/preto; cara/crist); conferido nos 309.
 - Teste `supabase/testes/0012_catalogo_portugues.sql`: 9 ok. O 0009 passou a buscar "Weyermann Malte Pilsner" (8 ok).
 - Nome do malte/lúpulo INTEIRO na linha da receita (Completo e Clean, celular e computador): `.ing-nome-txt` quebra em
