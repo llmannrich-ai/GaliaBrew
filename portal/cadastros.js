@@ -1,11 +1,11 @@
 // cadastros.js — telas de cadastro (ingredientes, estilos, águas, equipamentos), todas pelo mesmo formulário.
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, info, carregando } from "./ui.js?v=20261129f";
-import { sb, sessao } from "./estado.js?v=20261129f";
-import * as O from "./opcoes.js?v=20261129f";
-import { faixaCor } from "./faixas.js?v=20261129f";
-import { corHexDeSrm, corHexDeMalte } from "./calculos.js?v=20261129f";
-import { buscarItens, ordemCodigo } from "./busca.js?v=20261129f";
-import { fonteDados, seloFonte, blocoFonte } from "./fontes.js?v=20261129f";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, info, carregando } from "./ui.js?v=20261206a";
+import { sb, sessao } from "./estado.js?v=20261206a";
+import * as O from "./opcoes.js?v=20261206a";
+import { faixaCor } from "./faixas.js?v=20261206a";
+import { corHexDeSrm, corHexDeMalte } from "./calculos.js?v=20261206a";
+import { buscarItens, ordemCodigo } from "./busca.js?v=20261206a";
+import { fonteDados, seloFonte, blocoFonte } from "./fontes.js?v=20261206a";
 
 // Cadastros de ingrediente: mostram de onde vêm os dados (fabricante, genérico, análise, meu).
 const INGREDIENTES = new Set(["fermentaveis", "lupulos", "leveduras", "outros"]);
