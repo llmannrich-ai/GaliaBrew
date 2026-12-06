@@ -1,10 +1,10 @@
 // graficos.js — gráficos do editor, desenhados para o celular primeiro (largura total, toque).
 // Barra do grist: proporção de cada malte no peso, na cor do próprio malte.
 // Linha do tempo da fervura: quando cada lúpulo entra (tamanho = gramas); tocar leva à linha do lúpulo.
-import { el, preencher, numeroBR } from "./ui.js?v=20261129f";
-import { corHexDeMalte, corHexDeSrm } from "./calculos.js?v=20261129f";
-import * as O from "./opcoes.js?v=20261129f";
-import { copo } from "./vital.js?v=20261129f";
+import { el, preencher, numeroBR } from "./ui.js?v=20261206a";
+import { corHexDeMalte, corHexDeSrm } from "./calculos.js?v=20261206a";
+import * as O from "./opcoes.js?v=20261206a";
+import { copo } from "./vital.js?v=20261206a";
 
 const nomeDe = (x) => String(x.nome ?? "").trim() || "(sem nome)";
 

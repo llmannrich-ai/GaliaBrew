@@ -1,11 +1,11 @@
 // app.js — entrada do portal: login, menu, rotas (#/...) e perfil.
-import { el, $, limpar, preencher, avisar, mensagemErro, SENHA_MIN, campoTexto, campoNumero } from "./ui.js?v=20261129f";
-import { sb, sessao, preferencias, salvarPreferencias, linkRecebido } from "./estado.js?v=20261129f";
-import { telaReceitas, telaEditor, haAlteracoes, podeSairDoEditor } from "./receitas.js?v=20261129f";
-import { telaCadastros, CADASTROS, esquecerCatalogo, preCarregarCatalogo } from "./cadastros.js?v=20261129f";
-import { telaFerramentas } from "./ferramentas.js?v=20261129f";
-import { montarCasca, marcarMenu, fecharMenu } from "./menu.js?v=20261129f";
-import { icone } from "./icones.js?v=20261129f";
+import { el, $, limpar, preencher, avisar, mensagemErro, SENHA_MIN, campoTexto, campoNumero } from "./ui.js?v=20261206a";
+import { sb, sessao, preferencias, salvarPreferencias, linkRecebido } from "./estado.js?v=20261206a";
+import { telaReceitas, telaEditor, haAlteracoes, podeSairDoEditor } from "./receitas.js?v=20261206a";
+import { telaCadastros, CADASTROS, esquecerCatalogo, preCarregarCatalogo } from "./cadastros.js?v=20261206a";
+import { telaFerramentas } from "./ferramentas.js?v=20261206a";
+import { montarCasca, marcarMenu, fecharMenu } from "./menu.js?v=20261206a";
+import { icone } from "./icones.js?v=20261206a";
 
 // ---------- estrutura ----------
 const raiz = () => $("#app");
