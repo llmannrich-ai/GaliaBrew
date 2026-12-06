@@ -789,7 +789,7 @@ dialog.busca[open] { display: flex; flex-direction: column; }
 .estado-dentro .regua-marca { background: var(--lupulo); box-shadow: 0 0 0 1px var(--lupulo); }
 .estado-perto .vital-estado { color: var(--ambar); }
 .estado-perto .regua-marca { background: var(--ambar); box-shadow: 0 0 0 1px var(--ambar); }
-.estado-fora .vital-estado, .estado-fora .vital-val { color: var(--fora); }
+.estado-fora .vital-estado, .estado-fora :is(.vital-val, button.vital-val.ajustavel) { color: var(--fora); }
 .estado-fora .regua-marca { background: var(--fora); box-shadow: 0 0 0 1px var(--fora); }
 .sem-estilo .regua { visibility: hidden; }
 
