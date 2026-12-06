@@ -234,7 +234,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261206a.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261206b.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e ilustração do responsável no pé (ver "Arte do pé do menu"). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura
@@ -446,6 +446,12 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   de destaque, sem círculo (`<seção>_min` no icones.js: grão, cone, célula com broto, folha, termômetro, bolhas, panela,
   gota, controles, linhas; `tituloSecao` usa o `_min` quando o layout é Clean). Nome da seção 13 → 14 px. Fichas e
   resumos usam o ícone da própria seção (antes "geral"). Teste "clean: ícone mínimo..." e contraste do ícone ≥ 3.
+- K7 ritmo único (06/12/2026, pedido do responsável: "a distância entre os grupos está diferente"; só style.css, bloco
+  "Clean K7" no fim, só ≤ 640 px; + graficos.js): antes os vãos eram 0/9/10 px. Agora `--k-vao` (.75rem = 12 px) entre o
+  cabeçalho, o estilo, o cartão dos números e TODOS os cartões; `--k-pad` (1rem) de margem interna; cabeçalho de seção com
+  altura fixa `--k-cab` (52 px) e o "+" alinhado à borda do conteúdo. Seção vazia (Outros sem item) vira só o cabeçalho
+  (119 → 54 px). Lote em duas linhas ("Lote nº 104" em cima, data menor embaixo). Linha do tempo dos lúpulos sem a marca
+  "0" quando há whirlpool/dry hop (encostava: "0dry hop"). Ficha ≤ 64 px mantida. Teste "clean K7 390 px: o mesmo vão...".
 - Teste do navegador: bloco "clean:" (perfil, ficha, roleta, janela, 390/320/1366 px,
   escuro, K2 topo/rolado); capturas `p7` (perfil), `p7a` (receita), `p7b` (roleta), `p7c` (320 px), `p7d` (escuro),
   `p7e` (números no topo), `p7f` (linha fina ao rolar), `p7g` (ações ao lado do nome), `p7h` (passo com roleta), `p7i` (levedura em linha),
