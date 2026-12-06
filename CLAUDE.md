@@ -155,7 +155,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Receita de outro usuário (pública) abre só para leitura; "Duplicar para mim" grava cópia nova, privada, sem a
   ligação com cadastro/equipamento que a pessoa não enxerga (os dados copiados vão junto).
 - Teste no navegador: `node portal/testes/navegador.cjs` (Chromium + Supabase simulado em memória + CSP do _headers;
-  509 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
+  534 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
   cartão em 1024/1280/1366/1440 px), cadastros com vírgula, busca (acento, teclado, sem filtros, recentes, 901 leveduras), ±/setas,
   arrastar e mover pelo teclado, detalhes/remover, desfazer/refazer, chegar à OG/IBU, sem cadeado, referência, barra vital x calculos.js, estados do estilo, diferença após
   mudança, barra à vista com a página rolada (1366 px e celular 390 px), tablet 1024 px, modo escuro, salvar/reabrir,
@@ -838,7 +838,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   responsável). 1ª publicação assim: PR #3 (editor novo, celular, arte), 22/11/2026.
 - Pendente na proteção da `main`: marcar o teste "Cálculos e versões" como obrigatório e "Require branches to be up
   to date" (Settings → Branches → Edit). Sem isso, o GitHub não barra PR desatualizado.
-- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0013 aplicadas.
+- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0013 aplicadas (0014, guia do estilo, criada em 06/12/2026 e ainda NÃO aplicada).
 - A conexão MCP do Supabase precisa estar na org "Versa" (o coletor de notas está em outra org).
 - Pendente do responsável: (opcional) SMTP próprio para recuperação de senha dos amigos; (opcional) repositório privado (aí o Pages exige plano pago),
   desligar a extensão http no painel.
@@ -1113,3 +1113,23 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   do catálogo que tenha esses extras. A enzima NÃO entra em nenhum cálculo (AMG/NOLO mudariam a FG: só avisado na nota).
 - Teste `supabase/testes/0013_enzimas_prodooze.sql`: 6 ok (ensaiado antes em transação desfeita). Advisors: sem aviso
   novo. Navegador: "outros: enzima do catálogo entra na mostura..." (captura `p6b2-celular-enzima`).
+
+## Guia do estilo BJCP em português (0014, 06/12/2026, pedido do responsável; NÃO aplicada nem publicada)
+- Botão de maximizar (`button.guia-abrir`, ícone `expandir`) ao lado do cartão do estilo da receita e em cada estilo da
+  busca de estilo: abre `dialog.guia-janela` (`portal/guia.js`; tela cheia no celular) com o texto do estilo: impressão
+  geral em destaque, faixas (estilo-base = números do catálogo, os mesmos da barra; variantes = números do guia), seções
+  (aroma, aparência, sabor, sensação na boca, comentários, história, ingredientes, comparação, inscrição, exemplos),
+  atributos em português, a categoria recolhida e o aviso de copyright/permissão do BJCP com link para bjcp.org. Estilo
+  com variantes (21B, 27A...) tem seletor e abre na variante que o nome cita. Na busca: "Usar este estilo" (1 passo do
+  desfazer). Sem texto: X1-X5 (locais, fora da tradução) e estilo próprio mostram só as faixas.
+- Dados: tabela `guia_estilos` (guia, codigo, variante, tipo CATEGORIA|ESTILO, nome, ordem, conteudo jsonb, fonte),
+  leitura por logado, ninguém grava pela API. Fonte = tradução OFICIAL pt-BR v1.1 (01/09/2023) do PDF do BJCP. 157 linhas
+  (34 categorias + 123 estilos/variantes), ~516 kB. Teste `supabase/testes/0014_guia_estilos.sql` (11 ok no Postgres local).
+- O TEXTO NÃO VAI PARA O REPOSITÓRIO (é público e o BJCP proíbe republicar o guia): a migração só cria a tabela; a carga
+  sai de um leitor do PDF (pdftotext -raw → JSON → SQL, scripts fora do repositório nesta sessão) gravada como postgres.
+  Termos do BJCP para app de brassagem: aviso de permissão + "Copyright 2021, Beer Judge Certification Program, Inc." +
+  versão atual em www.bjcp.org na tela, guia mais recente, app gratuito e PEDIR PERMISSÃO ao Communication Director
+  (com capturas). Não publicar o texto completo antes dessa resposta (decisão pendente do responsável).
+- Consertos da carga: Piwo FG 1,006-1,012 e Roggenbier OG 1,046-1,056 (a tradução diverge do original em inglês);
+  tabela de atributos da tradução troca Europa Ocidental/Oriental (corrigido no `ATRIBUTOS` do guia.js).
+- Teste do navegador: bloco "guia ..." (25 verificações, 390/320 px); capturas `p7p-guia-estilo-*`, `p7p2-guia-da-busca-390`.

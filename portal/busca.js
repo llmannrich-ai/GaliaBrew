@@ -8,6 +8,7 @@ import { el, preencher, numeroBR } from "./ui.js?v=20261206b";
 import { corHexDeSrm, corHexDeMalte, encaixeEstilo } from "./calculos.js?v=20261206b";
 import * as O from "./opcoes.js?v=20261206b";
 import { fonteDados, seloFonte } from "./fontes.js?v=20261206b";
+import { botaoGuia, temGuia } from "./guia.js?v=20261206b";
 
 const LIMITE = 60;                       // resultados desenhados por vez (o resto: refinar a busca)
 const MAX_RECENTES = 8;
@@ -244,7 +245,9 @@ export function abrirBusca({ tipo, itens: recebidos, aoEscolher, aoLivre, contex
         tipo === "estilos" && x.dono ? el("span", { class: "selo meu", text: "meu" }) : null,
         x.id === atualId ? el("span", { class: "selo", text: "atual" }) : null),
       // Ingrediente: selo da fonte dos dados; estilo não tem (é do guia).
-      el("span", { class: "busca-opcao-resumo" }, tipo === "estilos" ? null : seloFonte(fonteDados(x)), resumo ? ` ${resumo}` : null)));
+      el("span", { class: "busca-opcao-resumo" }, tipo === "estilos" ? null : seloFonte(fonteDados(x)), resumo ? ` ${resumo}` : null)),
+    // Estilo: botão de maximizar = guia do estilo (BJCP em português) em tela cheia; "Usar este estilo" escolhe.
+    tipo === "estilos" && temGuia(x) ? botaoGuia(x, { aoEscolher: () => escolher(x), atual: x.id === atualId }) : null);
   }
 
   function desenhar() {

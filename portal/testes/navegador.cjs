@@ -38,6 +38,19 @@ const db = {
     extras: { fonte: "Descrição e dose do fabricante publicadas por lojas brasileiras", produtor: "Prodooze", etapa: "MOSTURA", unidade: "G", dose: { por: "KG_MOSTURA", min: 0.1, max: 0.5 } } }],
   aguas: [{ id: "ag-tor", dono: USUARIO.id, nome: "Torneira teste", calcio_ppm: 20, magnesio_ppm: 4, sodio_ppm: 10, sulfato_ppm: 10, cloreto_ppm: 15, bicarbonato_ppm: 60 }, { id: "ag-alvo", dono: null, nome: "Alvo IPA", calcio_ppm: 110, magnesio_ppm: 10, sodio_ppm: 10, sulfato_ppm: 255, cloreto_ppm: 50, bicarbonato_ppm: 0 }, { id: "ag-paris", dono: null, nome: "Torneira — Paris (2026)", calcio_ppm: 90, magnesio_ppm: 6, sodio_ppm: 10, sulfato_ppm: 30, cloreto_ppm: 20, bicarbonato_ppm: 250 }], equipamentos: [], receitas: [],
   receita_fermentaveis: [], receita_lupulos: [], receita_leveduras: [], receita_outros: [], receita_mostura_passos: [], receita_fermentacao_passos: [],
+  // Guia do estilo (0014): linhas de TESTE com texto inventado (o texto real do BJCP não vai para o repositório).
+  guia_estilos: [
+    { guia: "BJCP 2021", codigo: "5", variante: "", tipo: "CATEGORIA", nome: "Pale Bitter European Beer", ordem: 0, conteudo: { descricao: "Texto de teste da categoria 5." } },
+    { guia: "BJCP 2021", codigo: "5D", variante: "", tipo: "ESTILO", nome: "German Pils", ordem: 18, conteudo: {
+      secoes: { impressao_geral: "Teste: impressão geral da German Pils.", aroma: "Teste: aroma.", aparencia: "Teste: aparência.", sabor: "Teste: sabor.",
+        sensacao_boca: "Teste: sensação.", comentarios: "Teste: comentários.", historia: "Teste: história.", ingredientes: "Teste: ingredientes.",
+        comparacao: "Teste: comparação.", exemplos: "Cervejaria Teste Pils." },
+      estatisticas: { og: ["1,044", "1,050"], fg: ["1,008", "1,013"], ibu: ["22", "40"], srm: ["2", "4"], abv: ["4,4", "5,2"] },
+      atributos: ["bitter", "bottom-fermented", "central-europe", "pale-color"], ultima_revisao: "German Pils (2015)" } },
+    { guia: "BJCP 2021", codigo: "21", variante: "", tipo: "CATEGORIA", nome: "IPA", ordem: 0, conteudo: { descricao: "Texto de teste da categoria 21." } },
+    { guia: "BJCP 2021", codigo: "21A", variante: "", tipo: "ESTILO", nome: "American IPA", ordem: 60, conteudo: {
+      secoes: { impressao_geral: "Teste: impressão geral da American IPA.", aroma: "Teste: aroma da IPA." }, atributos: ["hoppy", "ipa-family"] } },
+  ],
 };
 // Catálogo grande de leveduras (como o real: ~900) para medir a busca.
 db.leveduras = Array.from({ length: 900 }, (_, i) => ({
@@ -53,6 +66,8 @@ function filtrar(linhas, params) {
     if (["select", "order", "limit", "offset", "columns", "on_conflict"].includes(k)) continue;
     const m = v.match(/^eq\.(.*)$/);
     if (m) out = out.filter((x) => String(x[k]) === m[1]);
+    const lista = v.match(/^in\.\((.*)\)$/);
+    if (lista) { const vals = lista[1].split(",").map((x) => x.replace(/^"|"$/g, "")); out = out.filter((x) => vals.includes(String(x[k]))); }
   }
   return out;
 }
@@ -3043,6 +3058,77 @@ const erros = [];
       `clean, ${largura} px: estilo em cartão só com faixa de cor e nome (${Math.round(e.alt)} px, nome ${e.letraNome} px, sem código e sem contagem)`);
     await cel.screenshot({ path: `${SAIDA}/p7m-clean-estilo-${largura}.png`, clip: { x: 0, y: 0, width: largura, height: 330 } });
   }
+  // Guia do estilo (06/12/2026): botão de maximizar ao lado do estilo abre o texto do guia BJCP em tela cheia.
+  for (const largura of [390, 320]) {
+    await cel.setViewportSize({ width: largura, height: largura === 320 ? 568 : 844 });
+    await cel.evaluate(() => window.scrollTo(0, 0));
+    await cel.waitForTimeout(200);
+    const b = await cel.evaluate(() => {
+      const g = document.querySelector(".topo-clean .estilo-guia button.guia-abrir"), r = g?.getBoundingClientRect();
+      const c = document.querySelector(".topo-clean button.estilo-botao").getBoundingClientRect();
+      return g && { alt: r.height, larg: r.width, cabe: r.right <= innerWidth, rotulo: g.getAttribute("aria-label"), mesmaLinha: Math.abs(r.top - c.top) < 2 && r.left >= c.right };
+    });
+    verificar(b && b.alt >= 44 && b.larg >= 44 && b.cabe && b.mesmaLinha && b.rotulo === "Abrir o guia do estilo German Pils",
+      `guia ${largura} px: botão de maximizar ao lado do estilo (${b ? Math.round(b.larg) + " × " + Math.round(b.alt) : "não achado"} px)`);
+    await tocar(".topo-clean .estilo-guia button.guia-abrir");
+    await cel.waitForSelector("dialog.guia-janela[open] .guia-impressao");
+    const g = await cel.evaluate(() => {
+      const d = document.querySelector("dialog.guia-janela"), r = d.getBoundingClientRect();
+      return { cheia: Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight,
+        titulo: d.querySelector("h2").textContent, cat: d.querySelector(".guia-categoria").textContent,
+        impressao: d.querySelector(".guia-impressao p").textContent,
+        numeros: [...d.querySelectorAll(".guia-numero")].map((n) => `${n.querySelector("dt").textContent} ${n.querySelector("dd").textContent}`),
+        secoes: [...d.querySelectorAll(".guia-secao h3")].map((h) => h.textContent),
+        atributos: [...d.querySelectorAll(".guia-atributos li")].map((l) => l.textContent),
+        fonte: d.querySelector(".guia-fonte").textContent, categoria: !!d.querySelector("details.guia-categoria-sobre"),
+        selo: d.querySelector(".guia-pe .selo")?.textContent, usar: !!d.querySelector(".guia-usar"),
+        letra: parseFloat(getComputedStyle(d.querySelector(".guia-secao p")).fontSize) };
+    });
+    verificar(g.cheia && g.titulo === "German Pils" && g.cat === "5D · Pale Bitter European Beer" && g.impressao === "Teste: impressão geral da German Pils.",
+      `guia ${largura} px: tela cheia com o nome, código e categoria e a impressão geral em destaque`);
+    verificar(g.numeros.join(" | ") === "OG 1,044 – 1,050 | FG 1,008 – 1,013 | ABV 4,4 – 5,2% | IBU 22 – 40 | EBC 4 – 8",
+      `guia ${largura} px: faixas do catálogo (as mesmas da barra de números): ${g.numeros.join(" | ")}`);
+    verificar(g.secoes.slice(0, 3).join(",") === "Aroma,Aparência,Sabor" && g.secoes.includes("Exemplos comerciais") && g.letra >= 16,
+      `guia ${largura} px: seções na ordem do guia, texto com ${g.letra} px`);
+    verificar(g.atributos.join(",") === "Amarga,Baixa fermentação (lager),Europa Central,Cor clara", `guia ${largura} px: atributos em português (${g.atributos.join(", ")})`);
+    verificar(g.fonte.includes("Copyright 2021, Beer Judge Certification Program, Inc.") && g.fonte.includes("Usado com permissão do BJCP")
+      && g.fonte.includes("www.bjcp.org") && g.categoria, `guia ${largura} px: aviso do BJCP na própria tela e "Sobre a categoria"`);
+    verificar(g.selo === "estilo da receita" && !g.usar, `guia ${largura} px: aberto pela receita, sem "Usar este estilo"`);
+    await conferirLateral(`${largura} px, guia do estilo`);
+    await cel.screenshot({ path: `${SAIDA}/p7p-guia-estilo-${largura}.png` });
+    await cel.evaluate(() => document.querySelector(".guia-corpo").scrollTo(0, 99999));
+    await cel.waitForTimeout(150);
+    await cel.screenshot({ path: `${SAIDA}/p7p-guia-estilo-${largura}-fim.png` });
+    await tocar("dialog.guia-janela button.guia-fechar");
+    await cel.waitForSelector("dialog.guia-janela", { state: "detached" });
+    verificar(await cel.evaluate(() => document.activeElement?.classList.contains("guia-abrir")), `guia ${largura} px: fechar devolve o foco ao botão`);
+  }
+  await cel.setViewportSize({ width: 390, height: 844 });
+  await cel.evaluate(() => window.scrollTo(0, 0));
+  // Na busca de estilo: cada estilo do guia tem o botão; o guia abre por cima da busca e "Usar este estilo" escolhe.
+  await tocar(".topo-clean button.estilo-botao");
+  await cel.waitForSelector("dialog.busca[open]");
+  const naBusca = await cel.evaluate(() => [...document.querySelectorAll("dialog.busca .busca-opcao")].map((o) =>
+    [o.querySelector(".busca-opcao-nome").textContent, o.querySelector("button.guia-abrir")?.getBoundingClientRect().width ?? 0]));
+  verificar(naBusca.length >= 4 && naBusca.every(([, w]) => w >= 44), `guia: botão de maximizar em cada estilo da busca (${naBusca.length})`);
+  await tocar('dialog.busca button[aria-label="Abrir o guia do estilo American IPA"]');
+  await cel.waitForSelector("dialog.guia-janela[open] .guia-impressao");
+  verificar(await cel.evaluate(() => document.querySelector("dialog.busca")?.open && !document.querySelector(".guia-pe .selo")),
+    "guia: abre por cima da busca (a busca continua aberta atrás)");
+  await cel.screenshot({ path: `${SAIDA}/p7p2-guia-da-busca-390.png` });
+  await cel.keyboard.press("Escape");
+  await cel.waitForSelector("dialog.guia-janela", { state: "detached" });
+  verificar(await cel.evaluate(() => document.querySelector("dialog.busca")?.open === true), "guia: Esc fecha só o guia, a busca fica");
+  await tocar('dialog.busca button[aria-label="Abrir o guia do estilo American IPA"]');
+  await cel.waitForSelector("dialog.guia-janela[open] .guia-usar");
+  await tocar("dialog.guia-janela .guia-usar");
+  await cel.waitForSelector("dialog.busca", { state: "detached" });
+  verificar(!(await cel.$("dialog.guia-janela")) && (await cel.textContent(".topo-clean button.estilo-botao")).trim() === "American IPA›"
+    && await cel.getAttribute(".topo-clean .estilo-guia button.guia-abrir", "aria-label") === "Abrir o guia do estilo American IPA",
+    "guia: \"Usar este estilo\" fecha as duas janelas e troca o estilo da receita");
+  await tocar(".barra-app button.app-desfazer");
+  await cel.waitForTimeout(200);
+  verificar((await cel.textContent(".topo-clean button.estilo-botao")).trim() === "German Pils›", "guia: ↶ volta ao estilo anterior");
   await cel.setViewportSize({ width: 1366, height: 900 });
   await cel.waitForTimeout(200);
   const computador = await cel.evaluate(() => ({ sobra: document.documentElement.scrollWidth - innerWidth,

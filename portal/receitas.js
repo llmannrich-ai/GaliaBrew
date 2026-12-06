@@ -5,6 +5,7 @@ import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } 
 import { sb, sessao, preferencias } from "./estado.js?v=20261206b";
 import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261206b";
 import { abrirBusca } from "./busca.js?v=20261206b";
+import { botaoGuia, temGuia } from "./guia.js?v=20261206b";
 import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261206b";
 import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261206b";
 import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261206b";
@@ -1011,8 +1012,11 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
   // estilo (retirados no mesmo dia, a pedido: a barra de números já mostra cada faixa).
   const estiloCor = el("span", { class: "estilo-cor", "aria-hidden": "true" });
   const estiloNome = el("span", { class: "estilo-nome" });
+  // Botão de maximizar ao lado do cartão: o guia do estilo escolhido (também na receita só de leitura).
+  const guiaVaga = el("span", { class: "estilo-guia" });
   const mostrarEstilo = () => {
     const e = estiloAtual();
+    preencher(guiaVaga, temGuia(e) ? botaoGuia(e, { atual: true }) : null);
     botaoEstilo.classList.toggle("vazio", !e);
     estiloNome.textContent = e ? `${e.nome}${e.dono ? " (meu)" : ""}` : des ? "Sem estilo" : "Escolher estilo";
     const temCor = e && e.cor_srm_min != null && e.cor_srm_max != null;
@@ -1034,7 +1038,7 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
   el("span", { class: "estilo-corpo" }, estiloNome),
   el("span", { class: "escolha-seta", "aria-hidden": "true", text: "›" }));
   mostrarEstilo();
-  const estiloCampo = el("div", { class: "estilo-topo" }, botaoEstilo);
+  const estiloCampo = el("div", { class: "estilo-topo" }, el("div", { class: "estilo-linha" }, botaoEstilo, guiaVaga));
 
   const geral = el("section", { class: "cartao", dataset: { secao: "geral" } },
     tituloSecao("geral", "Dados gerais"),
