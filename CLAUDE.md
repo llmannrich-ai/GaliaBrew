@@ -54,6 +54,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - `supabase/testes/` — testes de RLS e de funções (rodam e desfazem)
 - `portal/` — página do app (fase 1: login + receitas); `portal/testes/` — testes (calculos.js e navegador)
 - `.github/workflows/pages.yml` — publicação do portal no GitHub Pages
+- `.github/workflows/manter-ativo.yml` — acorda o Supabase 2x por semana (seg e qui, 9h17 de Brasília; ver "Banco pausado")
 - `.github/workflows/testes.yml` — testes de todo PR para a main ("Cálculos e versões": cálculo + conferir.sh, exigido
   na proteção da main; "Portal no navegador": navegador.cjs com Playwright 1.63.0). Sessão na nuvem publica por PR
   (modo nuvem da skill /deploy), porque só pode enviar para a própria branch.
@@ -805,6 +806,15 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   ("Ficha técnica oficial (Marca)…") e `extras.url` para o selo sair certo.
 - Teste `supabase/testes/0009_catalogo_marcas.sql`: 8 ok (contagem por marca, campos preenchidos, leitura por usuário
   comum, catálogo não editável por ele, receita copia malte e lúpulo novos). Advisors: sem aviso novo.
+
+## Banco pausado (14/12/2026, relato do responsável: "GaliaBrew não está funcionando")
+- Site e testes estavam normais; causa provável = Supabase Free pausado (8 dias sem acesso desde 06/12). Não deu para
+  confirmar daqui: o conector do Supabase da sessão estava na org do coletor, não na "Versa". Reativar: painel →
+  projeto GaliaBrew → Restore project.
+- Prevenção: `.github/workflows/manter-ativo.yml` lê a API 2x por semana com a chave pública do `portal/config.js`
+  (`/rest/v1/estilos` responde "sem permissão" para anon, que já conta como acesso, e `/auth/v1/settings`). Se o banco não
+  responder (HTTP ≥ 500 ou sem conexão), o passo falha e o GitHub manda e-mail. O GitHub desliga agendamento de
+  repositório público sem commit há 60 dias (avisa por e-mail; religar em Actions). Repositório público: não gasta cota.
 
 ## Login (painel do Supabase, não dá para fazer por SQL)
 - DECIDIDO (22/11/2026): cadastro ABERTO ("Allow new users to sign up" ligado), para testes com amigos. A RLS protege

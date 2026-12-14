@@ -1,0 +1,45 @@
+# Mantém o banco do GaliaBrew (Supabase, plano Free) acordado: o Supabase pausa o projeto depois de 7 dias sem acesso
+# e o app para de funcionar (aconteceu em 14/12/2026, depois de 8 dias sem uso).
+# Duas vezes por semana faz uma leitura pela API, com a MESMA chave pública do portal (portal/config.js).
+# A RLS barra a leitura para quem não está logado (regra 2 do CLAUDE.md: nada para anon); a resposta de "sem permissão"
+# já prova que o banco atendeu, e o pedido conta como acesso.
+# Se o projeto JÁ estiver pausado, o passo falha e o GitHub manda e-mail: reativar em supabase.com → projeto
+# GaliaBrew → Restore project.
+# Atenção: o GitHub desliga agendamentos de repositório público sem nenhum commit há 60 dias (avisa por e-mail;
+# religar em Actions → "Manter banco ativo" → Enable workflow).
+name: Manter banco ativo
+
+on:
+  schedule:
+    - cron: "17 12 * * 1,4" # segunda e quinta, 9h17 de Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acordar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: portal/config.js
+          sparse-checkout-cone-mode: false
+      - name: Ler o banco
+        run: |
+          url=$(sed -nE 's/.*SUPABASE_URL = "([^"]+)".*/\1/p' portal/config.js)
+          chave=$(sed -nE 's/.*SUPABASE_CHAVE_PUBLICA = "([^"]+)".*/\1/p' portal/config.js)
+          if [ -z "$url" ] || [ -z "$chave" ]; then echo "::error::URL ou chave não encontradas em portal/config.js"; exit 1; fi
+          falhou=0
+          for caminho in "/rest/v1/estilos?select=id&limit=1" "/auth/v1/settings"; do
+            codigo=$(curl -s -o resposta.txt -w "%{http_code}" --max-time 60 --retry 3 --retry-delay 20 \
+              -H "apikey: $chave" "$url$caminho" || echo 000)
+            echo "$caminho → HTTP $codigo"
+            head -c 300 resposta.txt; echo
+            if [ "$codigo" = "000" ] || [ "$codigo" -ge 500 ]; then falhou=1; fi
+          done
+          if [ "$falhou" = 1 ]; then
+            echo "::error::O banco do GaliaBrew não respondeu (provavelmente pausado). Reativar: supabase.com → projeto GaliaBrew → Restore project."
+            exit 1
+          fi
