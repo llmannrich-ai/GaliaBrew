@@ -235,7 +235,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261206b.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261214a.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e ilustração do responsável no pé (ver "Arte do pé do menu"). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura
@@ -1037,6 +1037,12 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Teste do navegador (celular): resumo, janela = resumo, taxa automática, starter no agitador ≥ 100%, roleta do volume
   em popover, 390/320 px sem passar da largura, Pronto/foco, ↶. Capturas `p6q2` (resumo), `p6q3` (janela 390), `p6q4`
   (janela 320), `p6q5` (resumo 320). Falta: relatório em PDF não mostra o starter; conferir no iPhone real.
+- De onde vem a levedura (14/12/2026, pedido do responsável: "não fica explícito de onde vem a quantidade inicial"):
+  `origemDaLevedura` no calculos.js (base BI | SECA_G | SECA_SACHE | LIQUIDA | LAMA | DESCONHECIDA, células por unidade,
+  viabilidade) e `inoculacao` devolve `itens`, `lama`, `bilhoes_ml`. O resumo ganhou a linha `.pitch-origem` com a CONTA
+  ("Levedura: 150 mL × 1 bi/mL = 150 bi"; várias = "N itens = X bi") e a janela uma conta por levedura acima de "Levedura
+  da receita" (`.pitch-origem-item`). Lama (mL/g de levedura não seca) tem campo próprio "Lama" bi/mL
+  (`extras.inoculacao.bilhoes_ml`, vazio = 1); só lama = o campo de data se chama "Coleta" (mesma perda de 0,7%/dia).
 
 ## Fermentáveis do maior para o menor (27/11/2026, pedido do responsável; sem migração)
 - A seção Fermentáveis fica SEMPRE ordenada pela quantidade, da maior para a menor (`ordenarFermentaveis` no receitas.js;

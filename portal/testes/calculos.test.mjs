@@ -544,6 +544,11 @@ test("inoculação: células necessárias, seca e líquida com viabilidade", asy
   assert.equal(c.celulasDaLevedura({ forma: "LIQUIDA", quantidade: 200, unidade: "ML" }), 200);
   assert.equal(c.celulasDaLevedura({ forma: "SLANT", quantidade: 1, unidade: "UN" }), null);
   assert.equal(c.celulasDaLevedura({ forma: "SLANT", quantidade: 50, unidade: "BILHOES_CELULAS" }), 50);
+  // De onde vem o número (14/12/2026): lama de 150 mL × 1 bi/mL; com 1,5 bi/mL e 90% viáveis = 202,5
+  assert.deepEqual(c.origemDaLevedura({ forma: "CULTURA", quantidade: 150, unidade: "ML" }), { base: "LAMA", quantidade: 150, por_unidade: 1, viab_pct: 100, bi: 150 });
+  assert.equal(c.origemDaLevedura({ forma: "CULTURA", quantidade: 150, unidade: "ML" }, { bilhoesPorMl: 1.5, viabilidadePct: 90 }).bi, 202.5);
+  assert.equal(c.origemDaLevedura({ forma: "SECA", quantidade: 1, unidade: "PACOTE" }).base, "SECA_SACHE");
+  assert.equal(c.origemDaLevedura({ forma: "SLANT", quantidade: 1, unidade: "UN" }).bi, null);
 });
 
 test("starter: agitador (Braukaiser), sem agitador (White) e tamanho sugerido", async () => {
@@ -593,4 +598,9 @@ test("inoculação da receita: tipo, sugestão de pacotes, starter e situação"
   assert.equal(c.situacaoInoculacao(300), "ALTA");
   assert.equal(c.situacaoInoculacao(50), "MUITO_BAIXA");
   assert.equal(c.inoculacao({ leveduras: [], og: 1.05, litros: 20 }), null);
+  // Lama: a receita leva a origem por item e a densidade da lama vem da escolha (bilhoes_ml)
+  const lama = c.inoculacao({ leveduras: [{ nome: "Lama W-34/70", forma: "CULTURA", tipo: "LAGER", quantidade: 150, unidade: "ML" }], og: 1.047, litros: 25, cfg: { bilhoes_ml: 2 }, hoje });
+  assert.equal(lama.lama, true);
+  assert.equal(lama.tem_bi, 300);
+  assert.deepEqual(lama.itens.map((o) => [o.nome, o.base, o.por_unidade, o.bi]), [["Lama W-34/70", "LAMA", 2, 300]]);
 });

@@ -1549,7 +1549,8 @@ button.pitch-resumo[hidden] { display: none; }
 .pitch-texto { flex: 1; min-width: 0; display: grid; gap: .1rem; overflow-wrap: anywhere; }
 .pitch-rot { font-size: calc(var(--t-rotulo) * var(--fs-rotulo)); font-weight: 750; letter-spacing: .05em; text-transform: uppercase; color: var(--suave); }
 .pitch-linha { font-weight: 700; font-variant-numeric: tabular-nums; }
-.pitch-dica { font-size: calc(var(--t-p) * var(--fs-rotulo)); color: var(--suave); }
+.pitch-dica, .pitch-origem { font-size: calc(var(--t-p) * var(--fs-rotulo)); color: var(--suave); }
+.pitch-origem { font-variant-numeric: tabular-nums; }
 .pitch-dica[hidden] { display: none; }
 .pitch-selo {
   --pitch-cor: var(--suave);
@@ -1562,6 +1563,10 @@ button.pitch-resumo[hidden] { display: none; }
 .pitch-resumo .param-seta { flex: none; color: var(--suave); }
 .pitch-base { margin: 0 0 .6rem; }
 .pitch-detalhe { margin-top: .2rem; }
+/* De onde vem a levedura (14/12/2026): nome em cima, a conta embaixo ("150 mL × 1 bi/mL = 150 bi"). */
+.pitch-origem-item { display: grid; gap: .05rem; padding: .35rem 0; border-bottom: 1px solid var(--linha); overflow-wrap: anywhere; }
+.pitch-origem-nome { font-size: calc(var(--t-p) * var(--fs-rotulo)); color: var(--suave); }
+.pitch-origem-conta { font-weight: 650; font-variant-numeric: tabular-nums; }
 p.pitch-aviso { margin: .45rem 0 0; padding-left: .55rem; border-left: 3px solid var(--ambar); color: var(--tinta); }
 .pitch-acoes:not(:empty) { margin-top: .7rem; }
 @media (max-width: 640px) {

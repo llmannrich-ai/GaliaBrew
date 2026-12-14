@@ -346,7 +346,7 @@ const erros = [];
     "formulário do malte mostra a fonte dos dados e o link da ficha");
   await pagina.click('dialog button:has-text("Fechar")');
   const fontes = await pagina.evaluate(async () => {
-    const m = await import("./fontes.js?v=20261206b");
+    const m = await import("./fontes.js?v=20261214a");
     return [
       { extras: { fonte: "beer-analytics.com, CC BY-SA 4.0 (via Brewtarget)" } },
       { extras: { fonte: "fontes públicas (via Brewtarget)" } },
@@ -630,7 +630,7 @@ const erros = [];
 
   // Confere o painel com o calculos.js
   const esperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261206b");
+    const m = await import("./calculos.js?v=20261214a");
     return m.calcularReceita({
       volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3, perda_tina_l: 0,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }],
@@ -703,7 +703,7 @@ const erros = [];
   const textoPainel = await pagina.textContent(".painel-lote");
   const textoAgua = await pagina.textContent("section:has(h3:text('Água'))");
   const esperadoAgua = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261206b");
+    const m = await import("./calculos.js?v=20261214a");
     const litros = (rot) => Number(document.querySelector(".painel-lote").textContent.match(new RegExp(rot + "[^0-9]*?([0-9]+,[0-9]) L"))[1].replace(",", "."));
     const o = { sulfato_ppm: 10, cloreto_ppm: 15 };
     const mostura = m.perfilAgua({ origem: o, sais: [{ sal: "GESSO", gramas: 6 }], litros: litros("Água da mostura") }).ions;
@@ -725,7 +725,7 @@ const erros = [];
   await qtd.fill("5,3");
   await pagina.waitForSelector('.vital [data-metrica="og"] .vital-delta.visivel');
   const esperado53 = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261206b");
+    const m = await import("./calculos.js?v=20261214a");
     const f = (kg) => m.calcularReceita({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" }] }).og;
     return Number(f(5.3).toFixed(3)) - Number(f(4.8).toFixed(3));
@@ -835,7 +835,7 @@ const erros = [];
   await pagina.click('dialog.alvo button:has-text("Aplicar")');
   const kgOG = Number((await qtd.inputValue()).replace(",", "."));
   const kgEsperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261206b");
+    const m = await import("./calculos.js?v=20261214a");
     return m.ajustarParaOG({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }] }, 1.047).quantidades[0];
   });
@@ -2001,8 +2001,12 @@ const erros = [];
     const rs = await cel.evaluate((s) => {
       const b = document.querySelector(s), q = b.getBoundingClientRect();
       return { linha: b.querySelector(".pitch-linha").textContent, dica: b.querySelector(".pitch-dica").textContent,
+        origem: b.querySelector(".pitch-origem").textContent,
         selo: b.querySelector(".pitch-selo").textContent, h: q.height, passa: q.right > innerWidth + 0.5 };
     }, resumo);
+    // De onde vem a levedura (14/12/2026, pedido do responsável): a conta aparece no resumo.
+    verificar(/^Levedura: .+ = \d+ bi$|^Levedura: \d+ bi informados$/.test(rs.origem),
+      `inoculação: o resumo diz de onde vem a levedura ("${rs.origem}")`);
     verificar(/^Precisa \d+ bi · tem \d+ bi$/.test(rs.linha) && /^\d+%$/.test(rs.selo) && rs.h >= 44 && !rs.passa,
       `inoculação: resumo na seção Leveduras ("${rs.linha}", ${rs.selo}${rs.dica ? ", " + rs.dica : ""}; ${Math.round(rs.h)} px)`);
     await cel.screenshot({ path: `${SAIDA}/p6q2-inoculacao-resumo.png` });
@@ -2020,6 +2024,9 @@ const erros = [];
     await cel.waitForTimeout(100);
     const m1 = await metricas();
     const det = await cel.textContent("dialog.pitch-janela .pitch-detalhe");
+    const contas = await cel.$$eval("dialog.pitch-janela .pitch-origem-item .pitch-origem-conta", (ns) => ns.map((n) => n.textContent));
+    verificar(contas.length >= 1 && rs.origem.endsWith(contas[0]),
+      `inoculação: a janela mostra a conta de cada levedura, igual à do resumo (${contas.join(" | ")})`);
     const volPh = await cel.getAttribute('dialog.pitch-janela input[aria-label="Volume do starter (L)"]', "placeholder");
     verificar(m1[1][0] === "Com o starter" && /DME no starter\d+ g \+ [\d,]+ L de água/.test(det) && /O starter cresce\+\d+ bi → \d+ bi/.test(det)
       && /^[\d,]+$/.test(volPh) && Number(m1[2][1].replace("%", "")) >= 100,
