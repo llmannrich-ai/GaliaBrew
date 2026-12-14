@@ -1,21 +1,21 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261206b";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261206b";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "./faixas.js?v=20261206b";
-import { sb, sessao, preferencias } from "./estado.js?v=20261206b";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261206b";
-import { abrirBusca } from "./busca.js?v=20261206b";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261206b";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261206b";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261206b";
-import * as O from "./opcoes.js?v=20261206b";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261206b";
-import { icone } from "./icones.js?v=20261206b";
-import { abrirMenu } from "./menu.js?v=20261206b";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261206b";
-import { abrirRelatorio } from "./relatorio.js?v=20261206b";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261206b";
-import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261206b";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261214a";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261214a";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "./faixas.js?v=20261214a";
+import { sb, sessao, preferencias } from "./estado.js?v=20261214a";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, LEVEDURA_PADRAO, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261214a";
+import { abrirBusca } from "./busca.js?v=20261214a";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261214a";
+import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261214a";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261214a";
+import * as O from "./opcoes.js?v=20261214a";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261214a";
+import { icone } from "./icones.js?v=20261214a";
+import { abrirMenu } from "./menu.js?v=20261214a";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261214a";
+import { abrirRelatorio } from "./relatorio.js?v=20261214a";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261214a";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261214a";
 
 // sujo = há alteração não salva; salvar = a gravação do editor aberto (null fora dele ou na só leitura).
 const editor = { sujo: false, salvar: null };
@@ -1735,6 +1735,29 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
     const st = inoc.starter_sugerido_l ? `starter de ${litrosTxt(inoc.starter_sugerido_l)} L` : null;
     return [st ? `Faça um ${st}` : null, ideal ? `use ${ideal}` : null].filter(Boolean).join(" ou ").replace(/^use/, "Use") || null;
   };
+  /** De onde vem o número de células de uma levedura, como conta ("150 mL × 1 bi/mL = 150 bi"; 14/12/2026, pedido do
+   *  responsável: o resumo e a janela mostravam só o total). */
+  const contaLevedura = (o, inoc) => {
+    const q = qtdLevedura(o);
+    const viab = o.viab_pct != null && o.viab_pct < 100 ? ` × ${numeroBR(o.viab_pct, 0)}% viáveis` : "";
+    const fator = (x) => numeroBR(x, 2).replace(/,?0+$/, "");
+    switch (o.base) {
+      case "BI": return `${bi(o.bi)} informados`;
+      case "SECA_G": return `${q} × ${fator(inoc.bilhoes_g)} bi/g = ${bi(o.bi)}`;
+      case "SECA_SACHE": return `${q} × ${fator(LEVEDURA_PADRAO.sache_g)} g × ${fator(inoc.bilhoes_g)} bi/g = ${bi(o.bi)}`;
+      case "LIQUIDA": return `${q} × ${fator(o.por_unidade)} bi${viab} = ${bi(o.bi)}`;
+      case "LAMA": return `${q} × ${fator(o.por_unidade)} bi/${o.unidade === "G" ? "g" : "mL"}${viab} = ${bi(o.bi)}`;
+      case "DESCONHECIDA": return `${q}: não dá para contar (informe em bi células)`;
+      default: return "—";
+    }
+  };
+  /** Linha do resumo: a conta da levedura (uma só) ou o total (várias). */
+  const origemResumo = (inoc) => {
+    const itens = inoc.itens.filter((o) => o.base !== "VAZIA");
+    if (itens.length === 1) return `Levedura: ${contaLevedura(itens[0], inoc)}`;
+    return inoc.desconhecida ? `Levedura: ${itens.length} itens, um sem contagem` : `Levedura: ${itens.length} itens = ${bi(inoc.tem_bi)}`;
+  };
+  const pitchOrigem = el("span", { class: "pitch-origem" });
   const pitchLinha = el("span", { class: "pitch-linha" });
   const pitchDica = el("span", { class: "pitch-dica" });
   const pitchSelo = el("span", { class: "pitch-selo" });
@@ -1742,7 +1765,7 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
     type: "button", class: "pitch-resumo", "aria-haspopup": "dialog", title: "Calcular a inoculação e o starter",
     on: { click: () => abrirPitch() },
   },
-  el("span", { class: "pitch-texto" }, el("span", { class: "pitch-rot", text: "Inoculação e starter" }), pitchLinha, pitchDica),
+  el("span", { class: "pitch-texto" }, el("span", { class: "pitch-rot", text: "Inoculação e starter" }), pitchLinha, pitchOrigem, pitchDica),
   pitchSelo, el("span", { class: "param-seta", "aria-hidden": "true", text: "›" }));
   function atualizarPitch(res) {
     const inoc = calcInoc(res);
@@ -1752,13 +1775,14 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
     pitchLinha.textContent = inoc.desconhecida && !inoc.tem_bi
       ? `Precisa ${bi(inoc.necessarias_bi)}`
       : `Precisa ${bi(inoc.necessarias_bi)} · ${comStarter ? "com o starter" : "tem"} ${bi(inoc.final_bi)}`;
+    pitchOrigem.textContent = origemResumo(inoc);
     const dica = dicaInoc(inoc);
     pitchDica.textContent = dica ?? "";
     pitchDica.hidden = !dica;
     const [estado, texto] = SITUACAO_INOC[inoc.situacao] ?? ["", ""];
     pitchSelo.className = `pitch-selo estado-${estado || "nenhum"}`;
     pitchSelo.textContent = inoc.final_pct != null && !(inoc.desconhecida && !inoc.tem_bi) ? `${numeroBR(inoc.final_pct, 0)}%` : "—";
-    bPitch.setAttribute("aria-label", `Inoculação e starter: ${pitchLinha.textContent}${texto ? ", " + texto.toLowerCase() : ""}${dica ? ". " + dica : ""}`);
+    bPitch.setAttribute("aria-label", `Inoculação e starter: ${pitchLinha.textContent}${texto ? ", " + texto.toLowerCase() : ""}. ${pitchOrigem.textContent}${dica ? ". " + dica : ""}`);
   }
   leveduras.append(bPitch);
   aoRecalcular.push((res) => { atualizarPitch(res); janelaPitch?.aoCalcular(res); });
@@ -1782,13 +1806,17 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
           roleta: { min: 0.25, max: 3, passo: 0.05, inicial: () => calcInoc(calcularReceita(r))?.taxa_padrao ?? 0.75, vazio: "Automática" }, aoMudar: () => mudou(campos.taxa) }),
         bilhoes_g: campoNumero(cfg, "bilhoes_g", { casas: 0, desabilitado: des, rotulo: "Células da levedura seca (bilhões por grama)", classe: "num param-num",
           roleta: { min: 4, max: 25, passo: 1, inicial: 15, vazio: "Usar 15" }, aoMudar: () => mudou(campos.bilhoes_g) }),
+        bilhoes_ml: campoNumero(cfg, "bilhoes_ml", { casas: 1, desabilitado: des, rotulo: "Células da lama (bilhões por mL)", classe: "num param-num",
+          roleta: { min: 0.2, max: 3, passo: 0.1, inicial: 1, vazio: "Usar 1" }, aoMudar: () => mudou(campos.bilhoes_ml) }),
         starter_l: campoNumero(cfg, "starter_l", { casas: 2, desabilitado: des, rotulo: "Volume do starter (L)", classe: "num param-num",
           roleta: { min: 0.25, max: 5, passo: 0.25, inicial: () => calcInoc(calcularReceita(r))?.starter_sugerido_l || 1, vazio: "Usar a sugestão" }, aoMudar: () => mudou(campos.starter_l) }),
         starter_sg: campoNumero(cfg, "starter_sg", { casas: 3, ...sgConv, desabilitado: des, rotulo: "Densidade do starter", classe: "num param-num", placeholder: "1,036",
           roleta: { min: 1.02, max: 1.05, passo: 0.002, inicial: 1.036, vazio: "Usar 1,036" }, aoMudar: () => mudou(campos.starter_sg) }),
       };
+      // Só lama (sem pacote líquido): a data é a da coleta do fermento, não a de fabricação.
+      const soLama = inoc?.lama && !inoc.itens.some((o) => o.base === "LIQUIDA");
       const fab = el("input", {
-        type: "date", value: cfg.fabricacao ?? "", disabled: des, "aria-label": "Data de fabricação da levedura líquida",
+        type: "date", value: cfg.fabricacao ?? "", disabled: des, "aria-label": soLama ? "Data de coleta da lama" : "Data de fabricação da levedura líquida",
         on: { change: (e) => { cfg.fabricacao = e.target.value || null; mudou(); } },
       });
       const metodo = campoSelect(cfg, "starter", METODO_STARTER, {
@@ -1798,7 +1826,10 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
       const comStarter = cfg.starter === "AGITADOR" || cfg.starter === "AGITAR";
       preencher(grade,
         celula("Taxa (M/mL/°P)", "Milhões de células por mL de mosto por °Plato. Vazio = automática: ale 0,75, lager 1,5; acima de OG 1,060, ale 1,0 e lager 2,0.", campos.taxa),
-        inoc?.liquida ? celula("Fabricação", "Data no pacote da levedura líquida. A viabilidade cai cerca de 0,7% por dia (100 bilhões de células por pacote na fabricação). Vazio = fresca.", fab, null, true) : null,
+        inoc?.liquida ? (soLama
+          ? celula("Coleta", "Data em que a lama foi coletada. A viabilidade cai cerca de 0,7% por dia. Vazio = fresca.", fab, null, true)
+          : celula("Fabricação", "Data no pacote da levedura líquida (ou da coleta da lama). A viabilidade cai cerca de 0,7% por dia (100 bilhões de células por pacote na fabricação). Vazio = fresca.", fab, null, true)) : null,
+        inoc?.lama ? celula("Lama", "Bilhões de células por mL de lama (fermento coletado de outra brassagem). Lama grossa e decantada: 1 a 2; com muito líquido ou trub, 0,5 ou menos. Vazio = 1.", campos.bilhoes_ml, "bi/mL") : null,
         inoc?.seca ? celula("Seca", "Bilhões de células por grama da levedura seca (sachê de 11,5 g). Os fabricantes garantem ao menos 5-6; a contagem costuma dar 10-20. Vazio = 15.", campos.bilhoes_g, "bi/g") : null,
         celula("Starter", "Agitador magnético: modelo de Kai Troester (Braukaiser). Sem agitador (agitar de vez em quando): curva de Chris White. Estimativa de um passo, com a levedura que a receita tem.", metodo, null, true),
         comStarter ? celula("Volume", "Volume final do starter. Vazio = o menor que chega ao número de células da receita.", campos.starter_l, "L") : null,
@@ -1814,8 +1845,13 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
       if (campos.taxa) campos.taxa.placeholder = numeroBR(inoc.taxa_padrao, 2);
       if (campos.starter_l) campos.starter_l.placeholder = inoc.starter_sugerido_l ? numeroBR(inoc.starter_sugerido_l, 2) : "—";
       if (campos.bilhoes_g) campos.bilhoes_g.placeholder = "15";
+      if (campos.bilhoes_ml) campos.bilhoes_ml.placeholder = "1";
       const st = inoc.starter;
-      const linhas = [linha("Levedura da receita", inoc.desconhecida && !inoc.tem_bi ? "—" : bi(inoc.tem_bi)),
+      // De onde vem a levedura da receita: uma conta por item (quantidade × células por unidade × viabilidade).
+      const origens = inoc.itens.filter((o) => o.base !== "VAZIA").map((o) => el("div", { class: "pitch-origem-item" },
+        el("span", { class: "pitch-origem-nome", text: o.nome || "Levedura" }),
+        el("span", { class: "pitch-origem-conta", text: contaLevedura(o, inoc) })));
+      const linhas = [...origens, linha("Levedura da receita", inoc.desconhecida && !inoc.tem_bi ? "—" : bi(inoc.tem_bi)),
         linha("Taxa sem starter", inoc.taxa_real != null && !inoc.desconhecida ? numeroBR(inoc.taxa_real, 2) : "—")];
       if (st && st.litros > 0) {
         linhas.push(

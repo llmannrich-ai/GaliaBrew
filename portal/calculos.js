@@ -228,21 +228,35 @@ export function viabilidadeLiquida(fabricacao, hoje = new Date()) {
  * Bilhões de células de UMA levedura da receita pela forma e unidade; null = não dá para saber (slant, cultura em
  * pacote, seca em mL). Viabilidade só na líquida/lama (a seca quase não perde se guardada fechada na geladeira).
  */
-export function celulasDaLevedura(item, { viabilidadePct = 100, bilhoesPorGrama = LEVEDURA_PADRAO.bilhoes_g_seca } = {}) {
+export function celulasDaLevedura(item, opcoes = {}) {
+  return origemDaLevedura(item, opcoes)?.bi ?? null;
+}
+
+/**
+ * De onde vem o número de células de UMA levedura (14/12/2026, pedido do responsável: a tela mostrava o total sem dizer
+ * de onde vinha). { base, quantidade, por_unidade (bi por unidade: g, sachê, pacote ou mL), viab_pct (só líquida/lama),
+ * bi }. base: BI (informado), SECA_G, SECA_SACHE, LIQUIDA (pacote), LAMA (mL ou g de fermento coletado), DESCONHECIDA
+ * (bi = null), VAZIA (sem quantidade, bi = 0).
+ */
+export function origemDaLevedura(item, { viabilidadePct = 100, bilhoesPorGrama = LEVEDURA_PADRAO.bilhoes_g_seca, bilhoesPorMl = LEVEDURA_PADRAO.bilhoes_ml_lama } = {}) {
   const q = num(item?.quantidade, NaN);
-  if (!(q > 0)) return 0;
+  if (!(q > 0)) return { base: "VAZIA", quantidade: 0, bi: 0 };
   const u = item.unidade ?? "PACOTE";
-  if (u === "BILHOES_CELULAS") return q;
-  const viab = Math.max(0, num(viabilidadePct, 100)) / 100;
+  if (u === "BILHOES_CELULAS") return { base: "BI", quantidade: q, bi: q };
+  const viabPct = Math.max(0, num(viabilidadePct, 100));
+  const viab = viabPct / 100;
   const bpg = num(bilhoesPorGrama, LEVEDURA_PADRAO.bilhoes_g_seca) || LEVEDURA_PADRAO.bilhoes_g_seca;
+  const bpm = num(bilhoesPorMl, LEVEDURA_PADRAO.bilhoes_ml_lama) || LEVEDURA_PADRAO.bilhoes_ml_lama;
   if (item.forma === "SECA") {
-    if (u === "G") return q * bpg;
-    if (u === "PACOTE" || u === "UN") return q * LEVEDURA_PADRAO.sache_g * bpg;
-    return null;
+    if (u === "G") return { base: "SECA_G", quantidade: q, por_unidade: bpg, bi: q * bpg };
+    if (u === "PACOTE" || u === "UN") return { base: "SECA_SACHE", quantidade: q, por_unidade: LEVEDURA_PADRAO.sache_g * bpg, bi: q * LEVEDURA_PADRAO.sache_g * bpg };
+    return { base: "DESCONHECIDA", quantidade: q, bi: null };
   }
-  if (u === "ML" || u === "G") return q * LEVEDURA_PADRAO.bilhoes_ml_lama * viab;
-  if (item.forma === "LIQUIDA" || item.forma == null) return q * LEVEDURA_PADRAO.bilhoes_pacote_liquido * viab;
-  return null;
+  if (u === "ML" || u === "G") return { base: "LAMA", quantidade: q, por_unidade: bpm, viab_pct: viabPct, bi: q * bpm * viab };
+  if (item.forma === "LIQUIDA" || item.forma == null) {
+    return { base: "LIQUIDA", quantidade: q, por_unidade: LEVEDURA_PADRAO.bilhoes_pacote_liquido, viab_pct: viabPct, bi: q * LEVEDURA_PADRAO.bilhoes_pacote_liquido * viab };
+  }
+  return { base: "DESCONHECIDA", quantidade: q, bi: null };
 }
 
 /**
@@ -285,7 +299,7 @@ export function starterSugerido({ celulas, alvo, sg, metodo }) {
 
 /**
  * Inoculação da receita. `leveduras` = as da receita (contam as da fermentação primária); `cfg` = o que a pessoa
- * escolheu (extras.inoculacao): { taxa, fabricacao, bilhoes_g, starter: NENHUM|AGITADOR|AGITAR, starter_l, starter_sg }.
+ * escolheu (extras.inoculacao): { taxa, fabricacao, bilhoes_g, bilhoes_ml, starter: NENHUM|AGITADOR|AGITAR, starter_l, starter_sg }.
  * Campo vazio = padrão (taxa pelo tipo e OG; starter no tamanho sugerido).
  */
 export function inoculacao({ leveduras = [], og, litros, cfg = {}, hoje = new Date() }) {
@@ -300,7 +314,11 @@ export function inoculacao({ leveduras = [], og, litros, cfg = {}, hoje = new Da
   const seca = lista.some((y) => y.forma === "SECA" && y.unidade !== "BILHOES_CELULAS");
   const viab = viabilidadeLiquida(cfg.fabricacao, hoje);
   const bilhoesG = num(cfg.bilhoes_g) > 0 ? num(cfg.bilhoes_g) : LEVEDURA_PADRAO.bilhoes_g_seca;
-  const porItem = lista.map((y) => celulasDaLevedura(y, { viabilidadePct: viab.pct, bilhoesPorGrama: bilhoesG }));
+  const bilhoesMl = num(cfg.bilhoes_ml) > 0 ? num(cfg.bilhoes_ml) : LEVEDURA_PADRAO.bilhoes_ml_lama;
+  const opcoes = { viabilidadePct: viab.pct, bilhoesPorGrama: bilhoesG, bilhoesPorMl: bilhoesMl };
+  const itens = lista.map((y) => ({ nome: y.nome ?? "", unidade: y.unidade ?? "PACOTE", ...origemDaLevedura(y, opcoes) }));
+  const porItem = itens.map((o) => o.bi);
+  const lama = itens.some((o) => o.base === "LAMA");
   const desconhecida = porItem.some((c) => c === null);
   const tem = porItem.reduce((s, c) => s + (c ?? 0), 0);
   const taxaDe = (bi) => (num(litros) > 0 && plato > 0 ? bi / (num(litros) * plato) : null);
@@ -310,7 +328,7 @@ export function inoculacao({ leveduras = [], og, litros, cfg = {}, hoje = new Da
   let quantidadeIdeal = null;
   if (lista.length === 1 && !desconhecida) {
     const y = lista[0];
-    const um = celulasDaLevedura({ ...y, quantidade: 1 }, { viabilidadePct: viab.pct, bilhoesPorGrama: bilhoesG });
+    const um = celulasDaLevedura({ ...y, quantidade: 1 }, opcoes);
     if (um > 0 && ["PACOTE", "UN"].includes(y.unidade ?? "PACOTE")) quantidadeIdeal = Math.max(1, Math.ceil(necessarias / um - 0.05));
     else if (um > 0 && y.unidade === "G") quantidadeIdeal = Math.ceil(necessarias / um);
   }
@@ -328,7 +346,7 @@ export function inoculacao({ leveduras = [], og, litros, cfg = {}, hoje = new Da
   return {
     tipo, og: num(og, 1), plato, litros: num(litros), taxa, taxa_padrao: taxaPadrao, taxa_informada: num(cfg.taxa) > 0,
     necessarias_bi: necessarias, tem_bi: tem, desconhecida, liquida, seca, viabilidade_pct: viab.pct, dias: viab.dias,
-    bilhoes_g: bilhoesG, taxa_real: taxaDe(tem), pct: pctDe(tem), quantidade_ideal: quantidadeIdeal,
+    bilhoes_g: bilhoesG, bilhoes_ml: bilhoesMl, lama, itens, taxa_real: taxaDe(tem), pct: pctDe(tem), quantidade_ideal: quantidadeIdeal,
     starter_sugerido_l: sugerido, starter, final_bi: final, final_pct: pctDe(final), situacao: situacaoInoculacao(pctDe(final)),
   };
 }
