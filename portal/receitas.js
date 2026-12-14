@@ -1,21 +1,21 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261214a";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261214a";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "./faixas.js?v=20261214a";
-import { sb, sessao, preferencias } from "./estado.js?v=20261214a";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacao, LEVEDURA_PADRAO, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261214a";
-import { abrirBusca } from "./busca.js?v=20261214a";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261214a";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261214a";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261214a";
-import * as O from "./opcoes.js?v=20261214a";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261214a";
-import { icone } from "./icones.js?v=20261214a";
-import { abrirMenu } from "./menu.js?v=20261214a";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261214a";
-import { abrirRelatorio } from "./relatorio.js?v=20261214a";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261214a";
-import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261214a";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261214b";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261214b";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "./faixas.js?v=20261214b";
+import { sb, sessao, preferencias } from "./estado.js?v=20261214b";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacaoDaReceita, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261214b";
+import { abrirBusca } from "./busca.js?v=20261214b";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261214b";
+import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261214b";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261214b";
+import * as O from "./opcoes.js?v=20261214b";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261214b";
+import { icone } from "./icones.js?v=20261214b";
+import { abrirMenu } from "./menu.js?v=20261214b";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261214b";
+import { abrirRelatorio } from "./relatorio.js?v=20261214b";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261214b";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261214b";
 
 // sujo = há alteração não salva; salvar = a gravação do editor aberto (null fora dele ou na só leitura).
 const editor = { sujo: false, salvar: null };
@@ -1622,13 +1622,7 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
 
   // Leveduras (24/11/2026, pedido do responsável): a linha da receita só MOSTRA os valores (nome · tipo · forma ·
   // atenuação | quantidade e etapa); tudo se edita na janela do item, a mesma dos maltes e lúpulos.
-  const qtdLevedura = (item) => {
-    const q = Number(item.quantidade);
-    if (item.quantidade == null || item.quantidade === "" || !Number.isFinite(q)) return "—";
-    const n = numeroBR(q, 1).replace(/,0$/, "");
-    const u = item.unidade === "PACOTE" && q !== 1 ? "pacotes" : O.rotulo(O.UNIDADE_LEVEDURA, item.unidade);
-    return u ? `${n} ${u}` : n;
-  };
+  const qtdLevedura = O.quantidadeLevedura;
   /** Dados que a receita copia do cadastro da levedura (regra 5): nome, tipo, forma e atenuação média. */
   const copiaLevedura = (y) => ({
     levedura_id: y.id, nome: y.nome, tipo: y.tipo, forma: y.forma,
@@ -1705,12 +1699,7 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
     if (!r.extras.inoculacao || typeof r.extras.inoculacao !== "object") r.extras.inoculacao = {};
     return r.extras.inoculacao;
   };
-  const calcInoc = (res) => inoculacao({
-    leveduras: r.leveduras,
-    og: Number(r.og_medida) > 1 ? Number(r.og_medida) : res.og,
-    litros: Number(r.volume_final_l) > 0 ? Number(r.volume_final_l) : res.volumes.lote_l,
-    cfg: r.extras?.inoculacao ?? {},
-  });
+  const calcInoc = (res) => inoculacaoDaReceita(r, res);
   const bi = (x) => `${numeroBR(x, 0)} bi`;
   const litrosTxt = (l) => numeroBR(l, 2).replace(/,?0+$/, "");
   const SITUACAO_INOC = { OK: ["ok", "Na medida"], BAIXA: ["perto", "Um pouco abaixo"], MUITO_BAIXA: ["fora", "Abaixo"], ALTA: ["perto", "Acima"] };
@@ -1735,22 +1724,7 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
     const st = inoc.starter_sugerido_l ? `starter de ${litrosTxt(inoc.starter_sugerido_l)} L` : null;
     return [st ? `Faça um ${st}` : null, ideal ? `use ${ideal}` : null].filter(Boolean).join(" ou ").replace(/^use/, "Use") || null;
   };
-  /** De onde vem o número de células de uma levedura, como conta ("150 mL × 1 bi/mL = 150 bi"; 14/12/2026, pedido do
-   *  responsável: o resumo e a janela mostravam só o total). */
-  const contaLevedura = (o, inoc) => {
-    const q = qtdLevedura(o);
-    const viab = o.viab_pct != null && o.viab_pct < 100 ? ` × ${numeroBR(o.viab_pct, 0)}% viáveis` : "";
-    const fator = (x) => numeroBR(x, 2).replace(/,?0+$/, "");
-    switch (o.base) {
-      case "BI": return `${bi(o.bi)} informados`;
-      case "SECA_G": return `${q} × ${fator(inoc.bilhoes_g)} bi/g = ${bi(o.bi)}`;
-      case "SECA_SACHE": return `${q} × ${fator(LEVEDURA_PADRAO.sache_g)} g × ${fator(inoc.bilhoes_g)} bi/g = ${bi(o.bi)}`;
-      case "LIQUIDA": return `${q} × ${fator(o.por_unidade)} bi${viab} = ${bi(o.bi)}`;
-      case "LAMA": return `${q} × ${fator(o.por_unidade)} bi/${o.unidade === "G" ? "g" : "mL"}${viab} = ${bi(o.bi)}`;
-      case "DESCONHECIDA": return `${q}: não dá para contar (informe em bi células)`;
-      default: return "—";
-    }
-  };
+  const contaLevedura = O.contaLevedura;
   /** Linha do resumo: a conta da levedura (uma só) ou o total (várias). */
   const origemResumo = (inoc) => {
     const itens = inoc.itens.filter((o) => o.base !== "VAZIA");

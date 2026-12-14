@@ -1,6 +1,6 @@
 // opcoes.js — listas de valores (iguais aos CHECK do banco) e conversão de cor para a tela.
-import { preferencias } from "./estado.js?v=20261214a";
-import { ebcDeSrm, srmDeEbc } from "./calculos.js?v=20261214a";
+import { preferencias } from "./estado.js?v=20261214b";
+import { ebcDeSrm, srmDeEbc, LEVEDURA_PADRAO } from "./calculos.js?v=20261214b";
 
 export const TIPO_FERMENTAVEL = [
   ["GRAO", "Grão / malte"], ["EXTRATO", "Extrato líquido"], ["EXTRATO_SECO", "Extrato seco"], ["ACUCAR", "Açúcar"],
@@ -116,3 +116,31 @@ export const rotulo = (lista, v) => (lista.find(([k]) => k === v) ?? [v, v ?? ""
 export const unidadeCor = () => preferencias.cor;
 export const corParaTela = (srm) => (preferencias.cor === "EBC" ? ebcDeSrm(srm) : srm);
 export const corDaTela = (v) => (preferencias.cor === "EBC" ? srmDeEbc(v) : v);
+
+// Levedura em texto (14/12/2026): usado na janela da inoculação e no relatório em PDF.
+const nBR = (x, casas) => Number(x).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas, useGrouping: false });
+/** "1 pacote", "2 pacotes", "150 mL", "11,5 g"; sem quantidade = "—". */
+export function quantidadeLevedura(item) {
+  const q = Number(item?.quantidade);
+  if (item?.quantidade == null || item.quantidade === "" || !Number.isFinite(q)) return "—";
+  const n = nBR(q, 1).replace(/,0$/, "");
+  const u = item.unidade === "PACOTE" && q !== 1 ? "pacotes" : rotulo(UNIDADE_LEVEDURA, item.unidade);
+  return u ? `${n} ${u}` : n;
+}
+/** De onde vem o número de células de uma levedura (item de inoculacao().itens), como conta:
+ *  "150 mL × 1 bi/mL = 150 bi", "1 pacote × 11,5 g × 15 bi/g = 173 bi". */
+export function contaLevedura(o, inoc) {
+  const q = quantidadeLevedura(o);
+  const bi = (x) => `${nBR(x, 0)} bi`;
+  const fator = (x) => nBR(x, 2).replace(/,?0+$/, "");
+  const viab = o.viab_pct != null && o.viab_pct < 100 ? ` × ${nBR(o.viab_pct, 0)}% viáveis` : "";
+  switch (o.base) {
+    case "BI": return `${bi(o.bi)} informados`;
+    case "SECA_G": return `${q} × ${fator(inoc.bilhoes_g)} bi/g = ${bi(o.bi)}`;
+    case "SECA_SACHE": return `${q} × ${fator(LEVEDURA_PADRAO.sache_g)} g × ${fator(inoc.bilhoes_g)} bi/g = ${bi(o.bi)}`;
+    case "LIQUIDA": return `${q} × ${fator(o.por_unidade)} bi${viab} = ${bi(o.bi)}`;
+    case "LAMA": return `${q} × ${fator(o.por_unidade)} bi/${o.unidade === "G" ? "g" : "mL"}${viab} = ${bi(o.bi)}`;
+    case "DESCONHECIDA": return `${q}: não dá para contar (informe em bi células)`;
+    default: return "—";
+  }
+}

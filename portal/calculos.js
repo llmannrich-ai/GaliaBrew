@@ -351,6 +351,18 @@ export function inoculacao({ leveduras = [], og, litros, cfg = {}, hoje = new Da
   };
 }
 
+/** Inoculação da receita como o editor e o relatório mostram: OG e volume medidos no lote, se houver; senão os
+ *  planejados (`res` = calcularReceita). */
+export function inoculacaoDaReceita(r, res, hoje = new Date()) {
+  return inoculacao({
+    leveduras: r?.leveduras ?? [],
+    og: num(r?.og_medida) > 1 ? num(r.og_medida) : res?.og,
+    litros: num(r?.volume_final_l) > 0 ? num(r.volume_final_l) : res?.volumes?.lote_l,
+    cfg: r?.extras?.inoculacao ?? {},
+    hoje,
+  });
+}
+
 /** OK (90-250% do ideal), BAIXA (60-90%), MUITO_BAIXA (< 60%), ALTA (> 250%). */
 export function situacaoInoculacao(pct) {
   if (pct == null) return null;

@@ -235,7 +235,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261214a.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261214b.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e ilustração do responsável no pé (ver "Arte do pé do menu"). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura
@@ -1036,7 +1036,13 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   passo do desfazer; só com uma levedura na primária e sem starter). Desfazer fecha a janela.
 - Teste do navegador (celular): resumo, janela = resumo, taxa automática, starter no agitador ≥ 100%, roleta do volume
   em popover, 390/320 px sem passar da largura, Pronto/foco, ↶. Capturas `p6q2` (resumo), `p6q3` (janela 390), `p6q4`
-  (janela 320), `p6q5` (resumo 320). Falta: relatório em PDF não mostra o starter; conferir no iPhone real.
+  (janela 320), `p6q5` (resumo 320). Falta conferir no iPhone real.
+- Relatório em PDF (14/12/2026, pedido do responsável): seção "Inoculação e starter" logo depois de Leveduras
+  (`inoculacaoNoRelatorio` no relatorio.js; some sem levedura na primária): Células necessárias, Taxa (automática ou
+  não), Levedura da receita, Do ideal; com starter, método, volume e densidade, DME + água e "Com o starter (%)"; embaixo
+  a conta de cada levedura, "Starter: X bi + Y bi que crescem = Z bi" e a base (OG, °P, L, ale/lager, viabilidade).
+  Mesmo cálculo do editor: `inoculacaoDaReceita(r, res)` no calculos.js; textos `quantidadeLevedura`/`contaLevedura`
+  no opcoes.js (o editor usa os mesmos). Teste "relatório: seção Inoculação e starter...".
 - De onde vem a levedura (14/12/2026, pedido do responsável: "não fica explícito de onde vem a quantidade inicial"):
   `origemDaLevedura` no calculos.js (base BI | SECA_G | SECA_SACHE | LIQUIDA | LAMA | DESCONHECIDA, células por unidade,
   viabilidade) e `inoculacao` devolve `itens`, `lama`, `bilhoes_ml`. O resumo ganhou a linha `.pitch-origem` com a CONTA
