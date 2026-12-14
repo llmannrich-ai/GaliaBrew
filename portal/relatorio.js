@@ -1,11 +1,11 @@
 // relatorio.js — relatório da receita em PDF: monta as páginas (A4), mostra no visualizador próprio (janela) e
 // exporta o arquivo para a folha de compartilhamento do celular. O visualizador desenha em SVG os mesmos itens que o
 // pdf.js escreve no arquivo: o que aparece na tela é o que vai no PDF.
-import { el, svg, numeroBR, avisar } from "./ui.js?v=20261214a";
-import { A4, gerarPdf, limparTexto, larguraTexto, quebrarTexto, encurtarTexto } from "./pdf.js?v=20261214a";
-import { IONS, corHexDeSrm, platoDeSg, etapaSal, leituraSulfatoCloreto, TEMPERATURA_WHIRLPOOL_PADRAO_C } from "./calculos.js?v=20261214a";
-import * as O from "./opcoes.js?v=20261214a";
-import { icone } from "./icones.js?v=20261214a";
+import { el, svg, numeroBR, avisar } from "./ui.js?v=20261214b";
+import { A4, gerarPdf, limparTexto, larguraTexto, quebrarTexto, encurtarTexto } from "./pdf.js?v=20261214b";
+import { IONS, corHexDeSrm, platoDeSg, etapaSal, leituraSulfatoCloreto, TEMPERATURA_WHIRLPOOL_PADRAO_C, inoculacaoDaReceita } from "./calculos.js?v=20261214b";
+import * as O from "./opcoes.js?v=20261214b";
+import { icone } from "./icones.js?v=20261214b";
 
 // Documento sempre claro (é para imprimir e mandar), nas cores do tema Clássico.
 const COR = { tinta: "#1a130d", suave: "#4d4237", cobre: "#a14f17", linha: "#ddd1bf", painel: "#f3ece0", branco: "#ffffff" };
@@ -114,6 +114,37 @@ function criarDocumento() {
  * Páginas do relatório da receita `r` (como está na tela, salvo ou não) com os resultados `res` do calculos.js.
  * ctx: { estilo, equipamento, agora }.
  */
+/** Inoculação e starter (14/12/2026, pedido do responsável): o mesmo cálculo da janela do editor (inoculacaoDaReceita),
+ *  com a conta de onde vem a levedura. Some sem levedura na primária. */
+function inoculacaoNoRelatorio(d, r, res, agora) {
+  const inoc = inoculacaoDaReceita(r, res, agora);
+  if (!inoc) return;
+  const bi = (x) => (x == null ? "—" : `${n(x, 0)} bi`);
+  const sem = inoc.desconhecida && !inoc.tem_bi;
+  const st = inoc.starter && inoc.starter.litros > 0 ? inoc.starter : null;
+  d.secao("Inoculação e starter", 90);
+  d.pares([
+    ["Células necessárias", bi(inoc.necessarias_bi)],
+    ["Taxa (M/mL/°P)", `${n(inoc.taxa, 2)}${inoc.taxa_informada ? "" : " (automática)"}`],
+    ["Levedura da receita", sem ? "—" : bi(inoc.tem_bi)],
+    [st ? "Do ideal, sem starter" : "Do ideal", sem || inoc.pct == null ? "—" : `${n(inoc.pct, 0)}%`],
+    st ? ["Starter", st.metodo === "AGITAR" ? "Sem agitador" : "Agitador magnético"] : null,
+    st ? ["Volume e densidade", `${n(st.litros, 2)} L a ${n(st.sg, 3)}`] : null,
+    st ? ["DME + água", `${n(st.dme_g, 0)} g + ${n(st.agua_l, 2)} L`] : null,
+    st ? ["Com o starter", `${bi(st.final_bi)} (${n(st.pct, 0)}%)`] : null,
+  ]);
+  const itens = inoc.itens.filter((o) => o.base !== "VAZIA");
+  const base = [`OG ${n(inoc.og, 3)} (${n(inoc.plato, 1)} °P)`, `${n(inoc.litros, 1)} L`, inoc.tipo === "LAGER" ? "lager" : "ale",
+    inoc.liquida ? `viabilidade ${n(inoc.viabilidade_pct, 0)}%${inoc.dias != null ? ` (${inoc.dias} ${inoc.dias === 1 ? "dia" : "dias"})` : ""}` : null].filter(Boolean).join(" · ");
+  const linhas = [
+    ...itens.map((o) => `${String(o.nome ?? "").trim() || "Levedura"}: ${O.contaLevedura(o, inoc)}`),
+    st ? `Starter: ${bi(inoc.tem_bi)} + ${bi(st.crescimento_bi)} que crescem = ${bi(st.final_bi)}.` : null,
+    `Base do cálculo: ${base}.`,
+  ].filter(Boolean);
+  for (const l of linhas) d.paragrafo(l, { tam: 8.5, cor: COR.suave, entre: 11 });
+  d.y += 4;
+}
+
 export function montarRelatorio(r, res, { estilo = null, equipamento = null, agora = new Date() } = {}) {
   const d = criarDocumento();
   const nome = String(r.nome ?? "").trim() || "Receita sem nome";
@@ -214,6 +245,7 @@ export function montarRelatorio(r, res, { estilo = null, equipamento = null, ago
       y.quantidade != null ? `${n(y.quantidade, Number.isInteger(Number(y.quantidade)) ? 0 : 1)} ${O.rotulo(O.UNIDADE_LEVEDURA, y.unidade)}` : "—",
       n(y.atenuacao_pct, 0),
     ]));
+    inoculacaoNoRelatorio(d, r, res, agora);
   }
   if (r.outros.length) {
     d.secao("Outros ingredientes");

@@ -1,8 +1,8 @@
 // alvos.js — janelas "Chegar à OG" e "Chegar ao IBU": a pessoa digita o alvo, vê a prévia (o que muda e como
 // ficam os números) e só então aplica. As contas estão em calculos.js (ajustarParaOG, ajustarParaIBU).
-import { el, preencher, numeroBR, lerNumero } from "./ui.js?v=20261214a";
-import { calcularReceita, ajustarParaOG, ajustarParaIBU, lupulosAjustaveis } from "./calculos.js?v=20261214a";
-import * as O from "./opcoes.js?v=20261214a";
+import { el, preencher, numeroBR, lerNumero } from "./ui.js?v=20261214b";
+import { calcularReceita, ajustarParaOG, ajustarParaIBU, lupulosAjustaveis } from "./calculos.js?v=20261214b";
+import * as O from "./opcoes.js?v=20261214b";
 
 const nomeDe = (x) => String(x.nome ?? "").trim() || "(sem nome)";
 
