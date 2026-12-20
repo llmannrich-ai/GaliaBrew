@@ -2,13 +2,13 @@
 // 24/11/2026 (pedido do responsável): a página é um menu de botões, um por ferramenta; cada ferramenta abre numa janela
 // (dialog modal). O botão mostra o resultado da última conta; na janela o resultado fica preso no topo, à vista enquanto
 // a roleta (celular) ou o teclado mudam os números.
-import { el, preencher, numeroBR, campoNumero, campoSelect, info } from "./ui.js?v=20261220b";
-import { icone } from "./icones.js?v=20261220b";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220b";
-import { FAIXAS, FAIXAS_LUGAR as F } from "./faixas.js?v=20261220b";
-import { temperaturaAguaMostura, primingGramas, refratometro, corrigirDensimetro, platoDeSg, FATOR_REFRATOMETRO_PADRAO } from "./calculos.js?v=20261220b";
-import { preferencias, salvarPreferencias } from "./estado.js?v=20261220b";
-import * as O from "./opcoes.js?v=20261220b";
+import { el, preencher, numeroBR, campoNumero, campoSelect, info } from "./ui.js?v=20261220d";
+import { icone } from "./icones.js?v=20261220d";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220d";
+import { FAIXAS, FAIXAS_LUGAR as F } from "./faixas.js?v=20261220d";
+import { temperaturaAguaMostura, primingGramas, refratometro, corrigirDensimetro, platoDeSg, FATOR_REFRATOMETRO_PADRAO, solucaoZinco, SOLUCAO_ZINCO_PADRAO, leituraZinco } from "./calculos.js?v=20261220d";
+import { preferencias, salvarPreferencias } from "./estado.js?v=20261220d";
+import * as O from "./opcoes.js?v=20261220d";
 
 // Volume que o grão ocupa na tina (L por kg), para saber se a mostura cabe.
 const VOLUME_GRAO_L_KG = 0.67;
@@ -22,6 +22,12 @@ const refr = { og: 1.046, brix_fim: null, get fator() { return preferencias.fato
 const dens = { sg: 1.050, temp_c: 25, get calibracao_c() { return preferencias.calibracao_densimetro_c ?? 20; },
   set calibracao_c(v) { preferencias.calibracao_densimetro_c = v; salvarPreferencias(); } };
 const descobrir = { sg: null, brix: null };
+// Solução de sulfato de zinco: a receita da solução é do cervejeiro (fica no aparelho e vale também nas receitas).
+const solZn = { litros: 25, alvo: 0.2,
+  get gramas() { return preferencias.solucao_zinco?.gramas ?? SOLUCAO_ZINCO_PADRAO.gramas; },
+  set gramas(v) { preferencias.solucao_zinco = { ml: this.ml, gramas: v }; salvarPreferencias(); },
+  get ml() { return preferencias.solucao_zinco?.ml ?? SOLUCAO_ZINCO_PADRAO.ml; },
+  set ml(v) { preferencias.solucao_zinco = { gramas: this.gramas, ml: v }; salvarPreferencias(); } };
 // Densidade: aceita 1,050, 1050 e 50 (pontos).
 const sg = { de: (x) => x, para: (v) => (v >= 900 ? v / 1000 : v > 2 && v < 200 ? 1 + v / 1000 : v) };
 
@@ -41,6 +47,9 @@ const FERRAMENTAS = [
   { id: "densimetro", nome: "Densímetro", grupo: "Medição", icone: "densimetro", cor: "agua",
     descricao: "Corrige a leitura de uma amostra fora da temperatura de calibração do densímetro.",
     contas: contasDensimetro, campos: camposDensimetro, resumo: (c) => (c.metricas.length ? `${numeroBR(dens.sg, 3)} a ${curto(dens.temp_c)} °C → ${c.metricas[0][1]}` : "") },
+  { id: "zinco", nome: "Solução de zinco", grupo: "Brassagem", icone: "agua", cor: "agua",
+    descricao: "A dose de sulfato de zinco (centésimos de grama) não se pesa numa balança de cozinha: dissolva uma quantidade que dá para pesar, complete com água até o volume e meça a dose em mL com uma seringa.",
+    contas: contasZinco, campos: camposZinco, resumo: (c) => (c.metricas.length ? `${c.metricas[0][1]} para ${curto(solZn.litros)} L (${numeroBR(solZn.alvo, 2)} ppm)` : "") },
 ];
 
 export function telaFerramentas(conteudo) {
@@ -215,4 +224,32 @@ function camposDensimetro(calcular) {
       campo(dens, "temp_c", "Temperatura da amostra (°C)", 1, null, calcular, { roleta: F.temp_amostra }),
       campo(dens, "calibracao_c", "Calibração do densímetro (°C)", 1, "Vem escrita no densímetro: normalmente 20 °C (ou 15,6 °C = 60 °F). Fica salva neste navegador.", calcular, { roleta: { ...F.temp_amostra, passo: 0.1, partes: true } })),
     el("p", { class: "nota", text: "Acima de uns 40 °C a correção perde precisão: melhor esfriar a amostra." })];
+}
+
+// ---------- Solução de sulfato de zinco ----------
+function contasZinco() {
+  const c = solucaoZinco({ sol: solZn, litros: solZn.litros, alvoPpm: solZn.alvo });
+  if (!c) return { metricas: [], avisos: [aviso("Preencha os gramas de sulfato de zinco e o volume da solução.")] };
+  const avisos = [];
+  if (c.forte_demais) avisos.push(aviso("Solução forte demais: acima de 0,5 g por mL o sal não dissolve bem. Use mais água.", true));
+  const leitura = leituraZinco(solZn.alvo);
+  if (leitura === "ALTO" || leitura === "ACEITAVEL") avisos.push(aviso("Alvo acima de 0,3 ppm: a levedura precisa de 0,1 a 0,3 ppm; acima de 0,5 sobra e acima de 1 atrapalha.", leitura === "ALTO"));
+  if (c.ml_para_alvo != null && c.ml_para_alvo < 0.5) avisos.push(aviso("Dose abaixo de 0,5 mL: difícil de medir. Use mais água na solução.", true));
+  return { metricas: [
+    c.ml_para_alvo != null ? [`Dose para ${numeroBR(solZn.alvo, 2)} ppm de zinco`, `${numeroBR(c.ml_para_alvo, c.ml_para_alvo < 10 ? 1 : 0)} mL`] : null,
+    c.gramas_para_alvo != null ? ["Sal nessa dose", `${numeroBR(c.gramas_para_alvo, 3)} g`] : null,
+    ["Sal por mL da solução", `${numeroBR(c.mg_sal_por_ml, 1)} mg`],
+    c.ppm_por_ml != null ? ["Zinco que 1 mL põe no mosto", `${numeroBR(c.ppm_por_ml, 3)} ppm`] : null].filter(Boolean), avisos };
+}
+
+function camposZinco(calcular) {
+  return [
+    el("div", { class: "grade-form" },
+      campo(solZn, "gramas", "Sulfato de zinco (g)", 2, "Quanto você pesa para fazer a solução (ZnSO₄·7H₂O, o sal comum em lojas de cerveja). Fica salvo neste aparelho e vale também nas receitas.", calcular,
+        { roleta: { min: 0.1, max: 50, segmentos: [[1, 0.05], [10, 0.5], [50, 1]], inicial: 1 } }),
+      campo(solZn, "ml", "Completar até (mL)", 0, "Volume final da solução: dissolva o sal num pouco de água e complete até este volume.", calcular,
+        { roleta: { min: 10, max: 1000, segmentos: [[100, 5], [1000, 50]], inicial: 100 } }),
+      campo(solZn, "litros", "Mosto (L)", 1, "Água toda do dia (mostura + lavagem) ou o volume do mosto na panela.", calcular, { roleta: F.litros }),
+      campo(solZn, "alvo", "Zinco desejado (ppm)", 2, O.AJUDA_VOLUME.zinco, calcular, { roleta: { min: 0.05, max: 1, passo: 0.05, inicial: 0.2 } })),
+    el("p", { class: "nota", text: "Na receita, o sulfato de zinco da água mostra a dose em mL desta solução. Guarde a solução fechada e identificada, longe de crianças." })];
 }

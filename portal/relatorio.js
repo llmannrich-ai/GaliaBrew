@@ -1,12 +1,12 @@
 // relatorio.js — relatório da receita em PDF: monta as páginas (A4), mostra no visualizador próprio (janela) e
 // exporta o arquivo para a folha de compartilhamento do celular. O visualizador desenha em SVG os mesmos itens que o
 // pdf.js escreve no arquivo: o que aparece na tela é o que vai no PDF.
-import { el, svg, numeroBR, avisar } from "./ui.js?v=20261220b";
-import { A4, gerarPdf, limparTexto, larguraTexto, quebrarTexto, encurtarTexto } from "./pdf.js?v=20261220b";
-import { IONS, corHexDeSrm, platoDeSg, etapaSal, leituraSulfatoCloreto, leituraZinco, TEMPERATURA_WHIRLPOOL_PADRAO_C, inoculacaoDaReceita } from "./calculos.js?v=20261220b";
-import { medidaSal } from "./faixas.js?v=20261220b";
-import * as O from "./opcoes.js?v=20261220b";
-import { icone } from "./icones.js?v=20261220b";
+import { el, svg, numeroBR, avisar } from "./ui.js?v=20261220d";
+import { A4, gerarPdf, limparTexto, larguraTexto, quebrarTexto, encurtarTexto } from "./pdf.js?v=20261220d";
+import { IONS, corHexDeSrm, platoDeSg, etapaSal, leituraSulfatoCloreto, leituraZinco, mlDaSolucao, TEMPERATURA_WHIRLPOOL_PADRAO_C, inoculacaoDaReceita } from "./calculos.js?v=20261220d";
+import { medidaSal } from "./faixas.js?v=20261220d";
+import * as O from "./opcoes.js?v=20261220d";
+import { icone } from "./icones.js?v=20261220d";
 
 // Documento sempre claro (é para imprimir e mandar), nas cores do tema Clássico.
 const COR = { tinta: "#1a130d", suave: "#4d4237", cobre: "#a14f17", linha: "#ddd1bf", painel: "#f3ece0", branco: "#ffffff" };
@@ -146,7 +146,7 @@ function inoculacaoNoRelatorio(d, r, res, agora) {
   d.y += 4;
 }
 
-export function montarRelatorio(r, res, { estilo = null, equipamento = null, agora = new Date() } = {}) {
+export function montarRelatorio(r, res, { estilo = null, equipamento = null, agora = new Date(), solucaoZinco = null } = {}) {
   const d = criarDocumento();
   const nome = String(r.nome ?? "").trim() || "Receita sem nome";
   const unCor = O.unidadeCor();
@@ -303,7 +303,16 @@ export function montarRelatorio(r, res, { estilo = null, equipamento = null, ago
         return g > 0 ? n(g, medidaSal(sal).casas) : "—";
       };
       d.tabela([{ rot: "SAIS E ÁCIDOS", l: 275 }, { rot: "NA MOSTURA", l: 120, alinh: "fim" }, { rot: "NA LAVAGEM", l: 120, alinh: "fim" }], [
-        ...[...new Set(sais.map((x) => x.sal))].map((sal) => [O.rotulo(O.SAL_AGUA, sal), gramas(sal, "MOSTURA") === "—" ? "—" : `${gramas(sal, "MOSTURA")} g`, gramas(sal, "LAVAGEM") === "—" ? "—" : `${gramas(sal, "LAVAGEM")} g`]),
+        ...[...new Set(sais.map((x) => x.sal))].map((sal) => {
+          // Sulfato de zinco: a dose em mL da solução do cervejeiro ao lado dos gramas.
+          const comMl = (etapa) => {
+            const g = gramas(sal, etapa);
+            if (g === "—") return "—";
+            const ml = sal === "SULFATO_ZINCO" && solucaoZinco ? mlDaSolucao(sais.filter((x) => x.sal === sal && etapaSal(x) === etapa).reduce((s, x) => s + Number(x.gramas), 0), solucaoZinco) : null;
+            return ml == null ? `${g} g` : `${g} g (${n(ml, 1)} mL)`;
+          };
+          return [sal === "SULFATO_ZINCO" && solucaoZinco ? `${O.rotulo(O.SAL_AGUA, sal)} (solução ${n(solucaoZinco.gramas, 2)} g em ${n(solucaoZinco.ml, 0)} mL)` : O.rotulo(O.SAL_AGUA, sal), comMl("MOSTURA"), comMl("LAVAGEM")];
+        }),
         ...acidos.map((x) => [O.rotulo(O.ACIDO, x.acido), `${n(x.ml, 1)} mL`, "—"]),
       ]);
     }

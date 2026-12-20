@@ -94,7 +94,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Teste `supabase/testes/0001_rls.sql`: 18 verificações ok em 22/11/2026 (refeito após a 0002).
 
 ## Cálculos (`portal/calculos.js`, 22/11/2026, migração 0002)
-- Testes: `node --test portal/testes/*.test.mjs` (62 testes, com os do pdf.js, das faixas da roleta, do modulepreload, das imagens de abertura, do leitor de BeerXML e do tamanho do texto). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
+- Testes: `node --test portal/testes/*.test.mjs` (63 testes, com os do pdf.js, das faixas da roleta, do modulepreload, das imagens de abertura, do leitor de BeerXML e do tamanho do texto). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
   de exemplo do banco padrão dele (`portal/testes/gabarito-brewtarget.json`; a Rauchbier ficou fora: o OG gravado lá
   não confere com os próprios ingredientes). IBU pela tabela de Tinseth; ABV pela tabela do HMRC.
 - Regras: açúcar = kg × rendimento × (1 − umidade); grão/adjunto na mostura leva a eficiência; extrato, açúcar, mel,
@@ -156,7 +156,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Receita de outro usuário (pública) abre só para leitura; "Duplicar para mim" grava cópia nova, privada, sem a
   ligação com cadastro/equipamento que a pessoa não enxerga (os dados copiados vão junto).
 - Teste no navegador: `node portal/testes/navegador.cjs` (Chromium + Supabase simulado em memória + CSP do _headers;
-  516 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
+  524 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
   cartão em 1024/1280/1366/1440 px), cadastros com vírgula, busca (acento, teclado, sem filtros, recentes, 901 leveduras), ±/setas,
   arrastar e mover pelo teclado, detalhes/remover, desfazer/refazer, chegar à OG/IBU, sem cadeado, referência, barra vital x calculos.js, estados do estilo, diferença após
   mudança, barra à vista com a página rolada (1366 px e celular 390 px), tablet 1024 px, modo escuro, salvar/reabrir,
@@ -235,7 +235,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261220b.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261220d.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e ilustração do responsável no pé (ver "Arte do pé do menu"). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura
@@ -848,7 +848,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   responsável). 1ª publicação assim: PR #3 (editor novo, celular, arte), 22/11/2026.
 - Pendente na proteção da `main`: marcar o teste "Cálculos e versões" como obrigatório e "Require branches to be up
   to date" (Settings → Branches → Edit). Sem isso, o GitHub não barra PR desatualizado.
-- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0013 aplicadas (0014 escrita em 20/12/2026; aplicar pelo MCP na org Versa).
+- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0014 aplicadas.
 - A conexão MCP do Supabase precisa estar na org "Versa" (o coletor de notas está em outra org).
 - Pendente do responsável: (opcional) SMTP próprio para recuperação de senha dos amigos; (opcional) repositório privado (aí o Pages exige plano pago),
   desligar a extensão http no painel.
@@ -886,6 +886,23 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   PDF: gramas com as casas do sal e "Zinco na água toda". Doses usuais na ajuda (ⓘ dos sais): referência, conferir.
 - Testes: calculos (zinco, ascórbico no pH), faixas, beerxml e navegador ("clean água: sulfato de zinco...", "...ácido
   ascórbico..."; capturas `p7k4-clean-agua-zinco`, `p7k5-clean-agua-zinco-ascorbico`).
+
+## Solução (diluição) do sulfato de zinco (20/12/2026, pedido do responsável; sem migração)
+- A dose de zinco (centésimos de grama) não se pesa em casa: o cervejeiro dissolve uma quantidade pesável e completa
+  com água até um volume; a dose vai em mL (seringa). `calculos.js`: `SOLUCAO_ZINCO_PADRAO` (1 g até 100 mL = 10 mg/mL),
+  `concentracaoSolucao`, `mlDaSolucao`, `gramasDaSolucao`, `solucaoZinco({ sol, litros, alvoPpm })` (mg de sal e de Zn
+  por mL, ppm por mL, mL e g para o alvo, `forte_demais` > 0,5 g/mL). Volume = o FINAL da solução.
+- A receita da solução é do aparelho: `preferencias.solucao_zinco` = { gramas, ml } (localStorage, como o fator do
+  refratômetro); vale em todas as receitas e na ferramenta. No banco continua só `gramas` do sal.
+- Receita (Clean): ficha do zinco mostra "2,8 mL solução" no lugar do mg/L; a janela tem "Dose em mL da solução" (o
+  MESMO `x.gramas` pelo de/para do `campoNumero`, roleta em mL; os dois campos se acompanham a cada cálculo) e
+  "Solução: 1 g completado até 100 mL (10,0 mg/mL)" que abre os dois números para mudar. Completo: nota abaixo da tabela
+  de sais. PDF: "Sulfato de zinco (solução 1,00 g em 100 mL)" e "0,028 g (2,8 mL)" (receitas.js passa `solucaoZinco`
+  no ctx: o relatorio.js não lê o estado.js, para rodar no Node).
+- Ferramentas → "Solução de zinco" (5º botão): sal (g), completar até (mL), mosto (L), zinco desejado (ppm) → dose em mL,
+  sal na dose, mg de sal por mL, ppm que 1 mL põe; avisos de solução forte, alvo alto e dose < 0,5 mL.
+- Testes: calculos ("Solução de sulfato de zinco"), navegador (ferramenta 1 g/100 mL, 25 L, 0,2 ppm = 2,2 mL; janela
+  do zinco 0,028 g = 2,8 mL, roleta em mL; 320 px). Capturas `p7k6-clean-agua-zinco-solucao`, `p6z2-celular-ferramenta-zinco-320`.
 
 ## Coluna "Total" no perfil da água (24/11/2026, pedido do responsável; só texto)
 - A coluna "Panela" da tabela do perfil (tela e PDF) passou a se chamar "Total" (as duas águas juntas com todos os
@@ -1156,7 +1173,14 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   infusão atenua ~40-50% e mosturado com base ~70-90% do base; torrado ~25-30% de atenuação; Castro, Affonso e Lehman
   (Fermentation 7:137, 2021): 20% de especial baixa a atenuação em ~1-10%. Efeito (calculos.js, levedura 77%):
   Schwarzbier com 250 g de Carafa FG +0,001; stout com 17% de especiais FG 1,012 → 1,016, ABV 5,3 → 4,7.
-- Receitas já gravadas NÃO mudam (regra 5): só malte adicionado depois. Importados (Brewfather, BeerXML) seguem com 100.
+- Aplicada em 20/12/2026 pelo MCP (md5 igual ao arquivo); teste no banco: 5 ok.
+- Receitas já gravadas: exceção à regra 5 pedida pelo responsável ("atualiza as receitas antigas também"):
+  `ferramentas/brewfather/fermentabilidade-receitas.sql` aplica a mesma regra pelo nome e cor gravados (162 itens em 80
+  receitas; Special "W" = caramelo 65; "Blumenauer I" 47 SRM = especial 90) e regrava fg_calc/abv_calc_pct com o
+  calculos.js sem mudar atualizado_em; cópia em `bkp.fermentabilidade_*_20261220` e desfazer no fim do script.
+  Efeito: FG mediana +0,0012 (RIS nº 62: 1,026 → 1,035, ABV 10,4 → 9,2). SITUAÇÃO em 20/12/2026: o MCP pediu
+  confirmação e ela não chegou ao responsável; conferir se `bkp.fermentabilidade_itens_20261220` existe antes de rodar
+  de novo (ou colar o passo 2 no SQL Editor). BeerXML importado depois segue com o valor do arquivo.
 - Testada num Postgres local com o catálogo remontado (Brewtarget no commit 6d9e69d, md5 conferido, + 0009 + nomes da
   0012). Teste `supabase/testes/0014_fermentabilidade_especiais.sql` (5 verificações). Tela: rótulo "Fermentável (%) —
   torrado 40, lactose 0" na janela do malte e dica com as faixas nos Cadastros.

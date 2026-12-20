@@ -2089,6 +2089,17 @@ table.agua-total-tabela { width: 100%; table-layout: fixed; border-collapse: col
 .agua-total-tabela tr.alvo :is(th, td) { border-top: 1px solid var(--linha); }
 .agua-total-indices { display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin: .35rem 0 0; font-size: calc(.8125rem * var(--fs-rotulo)); color: var(--suave); }
 .agua-total-indices b { color: var(--tinta); }
+/* solução de sulfato de zinco (dose em mL) na janela do sal */
+.agua-solucao { margin-top: .75rem; }
+.agua-solucao[hidden] { display: none; }
+.agua-solucao-ml { display: flex; align-items: center; gap: .4rem; margin-top: .25rem; }
+.agua-solucao-ml input { width: calc(7rem * var(--fs-numero)); text-align: center; font-weight: 700; }
+.agua-solucao-receita { margin-top: .5rem; font-size: calc(.875rem * var(--fs-rotulo)); color: var(--suave); }
+.agua-solucao-receita summary { cursor: pointer; min-height: 2.25rem; display: flex; align-items: center; gap: .25rem; flex-wrap: wrap; }
+.agua-solucao-receita summary span { color: var(--tinta); }
+.agua-solucao-receita summary::after { content: "▾"; margin-left: auto; }
+.agua-solucao-receita[open] summary::after { content: "▴"; }
+.agua-solucao-receita .grade-form { margin-top: .4rem; }
 .agua-total-indices .agua-zinco.perto b { color: var(--ambar); }
 .agua-total-indices .agua-zinco.fora b { color: var(--fora); }
 /* janelas da água: opções de sal/ácido em botões de linha inteira; o efeito ao vivo embaixo */

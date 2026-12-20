@@ -346,7 +346,7 @@ const erros = [];
     "formulário do malte mostra a fonte dos dados e o link da ficha");
   await pagina.click('dialog button:has-text("Fechar")');
   const fontes = await pagina.evaluate(async () => {
-    const m = await import("./fontes.js?v=20261220b");
+    const m = await import("./fontes.js?v=20261220d");
     return [
       { extras: { fonte: "beer-analytics.com, CC BY-SA 4.0 (via Brewtarget)" } },
       { extras: { fonte: "fontes públicas (via Brewtarget)" } },
@@ -630,7 +630,7 @@ const erros = [];
 
   // Confere o painel com o calculos.js
   const esperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261220b");
+    const m = await import("./calculos.js?v=20261220d");
     return m.calcularReceita({
       volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3, perda_tina_l: 0,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }],
@@ -703,7 +703,7 @@ const erros = [];
   const textoPainel = await pagina.textContent(".painel-lote");
   const textoAgua = await pagina.textContent("section:has(h3:text('Água'))");
   const esperadoAgua = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261220b");
+    const m = await import("./calculos.js?v=20261220d");
     const litros = (rot) => Number(document.querySelector(".painel-lote").textContent.match(new RegExp(rot + "[^0-9]*?([0-9]+,[0-9]) L"))[1].replace(",", "."));
     const o = { sulfato_ppm: 10, cloreto_ppm: 15 };
     const mostura = m.perfilAgua({ origem: o, sais: [{ sal: "GESSO", gramas: 6 }], litros: litros("Água da mostura") }).ions;
@@ -725,7 +725,7 @@ const erros = [];
   await qtd.fill("5,3");
   await pagina.waitForSelector('.vital [data-metrica="og"] .vital-delta.visivel');
   const esperado53 = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261220b");
+    const m = await import("./calculos.js?v=20261220d");
     const f = (kg) => m.calcularReceita({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" }] }).og;
     return Number(f(5.3).toFixed(3)) - Number(f(4.8).toFixed(3));
@@ -835,7 +835,7 @@ const erros = [];
   await pagina.click('dialog.alvo button:has-text("Aplicar")');
   const kgOG = Number((await qtd.inputValue()).replace(",", "."));
   const kgEsperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261220b");
+    const m = await import("./calculos.js?v=20261220d");
     return m.ajustarParaOG({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }] }, 1.047).quantidades[0];
   });
@@ -927,7 +927,7 @@ const erros = [];
   // parada 66 °C; 20 L, 2,4 vol, 20 °C, sacarose).
   await pagina.click(".lateral nav >> text=Ferramentas");
   await pagina.waitForSelector(".ferramentas-menu");
-  verificar(await pagina.locator("button.ferramenta-botao").count() === 4, "Ferramentas: menu com 4 botões");
+  verificar(await pagina.locator("button.ferramenta-botao").count() === 5, "Ferramentas: menu com 5 botões");
   const botaoFerr = (id) => `button.ferramenta-botao[data-ferramenta="${id}"]`;
   verificar((await pagina.textContent(botaoFerr("agua"))).includes("15,0 L a 72,3 °C"), "botão da água da mostura mostra o resultado (15,0 L a 72,3 °C)");
   const janelaFerr = () => pagina.textContent("dialog.ferramenta-janela[open]");
@@ -973,6 +973,24 @@ const erros = [];
   verificar(/OG 1,0\d\d · FG 1,0\d\d/.test(await pagina.textContent(botaoFerr("refratometro"))), "× fecha e o botão do refratômetro mostra OG · FG");
   await abrirFerr("densimetro");
   verificar((await pagina.textContent(".fj-resultado")).includes("Densidade corrigida1,051"), "densímetro: 1,050 a 25 °C (calibrado a 20 °C) → 1,051");
+  await pagina.click("dialog.ferramenta-janela .item-fechar");
+  await pagina.waitForSelector("dialog.ferramenta-janela", { state: "detached" });
+  // Solução de sulfato de zinco (20/12/2026): 1 g completado até 100 mL = 10 mg/mL; 25 L a 0,2 ppm = 2,2 mL (0,022 g).
+  verificar((await pagina.textContent(botaoFerr("zinco"))).includes("2,2 mL para 25 L"), `botão da solução de zinco mostra a dose (${await pagina.textContent(botaoFerr("zinco"))})`);
+  await abrirFerr("zinco");
+  const zn1 = await pagina.textContent(".fj-resultado");
+  verificar(zn1.includes("Dose para 0,20 ppm de zinco2,2 mL") && zn1.includes("Sal nessa dose0,022 g") && zn1.includes("Sal por mL da solução10,0 mg") && zn1.includes("Zinco que 1 mL põe no mosto0,091 ppm"),
+    `solução de zinco: 1 g em 100 mL, 25 L a 0,2 ppm = 2,2 mL (${zn1})`);
+  await pagina.fill('input[aria-label="Completar até (mL)"]', "50");
+  verificar((await pagina.textContent(".fj-resultado")).includes("Dose para 0,20 ppm de zinco1,1 mL"), "solução de zinco: com metade da água a dose cai pela metade");
+  verificar(await pagina.evaluate(() => JSON.parse(localStorage.getItem("galiabrew.preferencias")).solucao_zinco?.ml) === 50, "a receita da solução fica salva no navegador");
+  await pagina.fill('input[aria-label="Completar até (mL)"]', "1");
+  verificar(/forte demais/.test(await pagina.textContent(".fj-resultado")), "solução de zinco: avisa quando a solução é forte demais");
+  await pagina.fill('input[aria-label="Completar até (mL)"]', "100");
+  await pagina.evaluate(() => { const p = JSON.parse(localStorage.getItem("galiabrew.preferencias")); delete p.solucao_zinco; localStorage.setItem("galiabrew.preferencias", JSON.stringify(p)); });
+  await pagina.click("dialog.ferramenta-janela .item-fechar");
+  await pagina.waitForSelector("dialog.ferramenta-janela", { state: "detached" });
+  await abrirFerr("densimetro");
   await pagina.screenshot({ path: `${SAIDA}/p6-ferramentas.png`, fullPage: true });
   await pagina.evaluate(() => { location.hash = "#/receitas"; });   // trocar de rota fecha a janela
   await pagina.waitForSelector("dialog.ferramenta-janela", { state: "detached" });
@@ -2567,8 +2585,14 @@ const erros = [];
       await cel.waitForTimeout(200);
       // Menu de ferramentas no celular: botões na largura toda, um abaixo do outro, com 44 px ou mais de toque.
       const caixas = await cel.$$eval("button.ferramenta-botao", (bs) => bs.map((b) => b.getBoundingClientRect().toJSON()));
-      verificar(caixas.length === 4 && caixas.every((c, k) => c.height >= 44 && c.right <= 320 && (k === 0 || c.top >= caixas[k - 1].bottom)),
-        "320 px: 4 botões de ferramenta empilhados, dentro da largura e com toque ≥ 44 px");
+      verificar(caixas.length === 5 && caixas.every((c, k) => c.height >= 44 && c.right <= 320 && (k === 0 || c.top >= caixas[k - 1].bottom)),
+        "320 px: 5 botões de ferramenta empilhados, dentro da largura e com toque ≥ 44 px");
+      await tocar('button.ferramenta-botao[data-ferramenta="zinco"]');
+      await cel.waitForSelector("dialog.ferramenta-janela[open]");
+      await conferirLateral("320 px, janela da solução de zinco");
+      await cel.screenshot({ path: `${SAIDA}/p6z2-celular-ferramenta-zinco-320.png` });
+      await tocar("dialog.ferramenta-janela .item-pronto");
+      await cel.waitForSelector("dialog.ferramenta-janela", { state: "detached" });
       await tocar('button.ferramenta-botao[data-ferramenta="densimetro"]');
       await cel.waitForSelector("dialog.ferramenta-janela[open]");
       await conferirLateral("320 px, janela do densímetro");
@@ -2931,12 +2955,30 @@ const erros = [];
   await tocar(".roleta-ok");
   await cel.waitForSelector(".roleta", { state: "detached" });
   const efeitoZn = await cel.textContent("dialog.agua-item-janela .agua-efeito");
+  // Dose em mL da solução (1 g em 100 mL): 0,028 g = 2,8 mL; mudar os mL muda os gramas (e o contrário).
+  const solJan = await cel.evaluate(() => ({ ml: document.querySelector("dialog.agua-item-janela .agua-solucao-ml input")?.value,
+    g: document.querySelector("dialog.agua-item-janela .ing-qtd input")?.value, receita: document.querySelector("dialog.agua-item-janela .agua-solucao-receita summary")?.textContent }));
+  verificar(solJan.ml === "2,8" && solJan.g === "0,028" && /1 g completado até 100 mL \(10,0 mg\/mL\)/.test(solJan.receita), `clean água: janela do zinco com a dose em mL da solução (${JSON.stringify(solJan)})`);
   await cel.screenshot({ path: `${SAIDA}/p7k4-clean-agua-zinco.png` });
+  await tocar("dialog.agua-item-janela .agua-solucao-ml input");
+  await cel.waitForSelector("dialog.agua-item-janela .roleta");
+  await cel.waitForTimeout(350);
+  const rolMl = await cel.textContent(".roleta-valor");
+  await tocar(".roleta-cancelar");
+  await cel.waitForSelector(".roleta", { state: "detached" });
+  verificar(/^2,8/.test(rolMl), `clean água: tocar nos mL da solução abre a roleta em mL (${rolMl})`);
+  await tocar("dialog.agua-item-janela .agua-solucao-receita summary");
+  await tocar('dialog.agua-item-janela input[aria-label="Sulfato de zinco (g)"]');
+  await cel.waitForSelector("dialog.agua-item-janela .roleta");
+  await cel.waitForTimeout(300);
+  await tocar(".roleta-cancelar");
+  await cel.waitForSelector(".roleta", { state: "detached" });
+  await cel.screenshot({ path: `${SAIDA}/p7k6-clean-agua-zinco-solucao.png` });
   await tocar("dialog.agua-item-janela .item-pronto");
   await cel.waitForSelector("dialog.agua-item-janela", { state: "detached" });
   const comZn = await aguaClean();
   const zn = comZn.mostura.find((x) => x.nome === "Sulfato de zinco");
-  verificar(/nutriente/.test(usoZn) && /^0,0\d\d/.test(rolZn) && zn && /^0,0\d\d$/.test(zn.qtd) && /^\+0,\d\d Zn ppm$/.test(zn.sub) && /mg\/L$/.test(zn.extra)
+  verificar(/nutriente/.test(usoZn) && /^0,0\d\d/.test(rolZn) && zn && /^0,0\d\d$/.test(zn.qtd) && /^\+0,\d\d Zn ppm$/.test(zn.sub) && zn.extra === "2,8 mL solução"
     && /Zn ppm .*na água toda 0,\d\d ppm de zinco: ideal \(faixa/.test(efeitoZn) && /Zinco 0,\d\d ppm ideal/.test(comZn.indices) && comZn.ph === antesZn.ph,
     `clean água: sulfato de zinco em milésimos de grama, Zn em ppm na ficha, na janela e na concentração final, sem mexer no pH (${JSON.stringify({ usoZn, rolZn, zn, efeitoZn, indices: comZn.indices })})`);
   await tocar('.agua-bloco.mostura button.adicionar');
