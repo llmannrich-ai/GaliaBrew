@@ -1,21 +1,21 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261220a";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220a";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "./faixas.js?v=20261220a";
-import { sb, sessao, preferencias } from "./estado.js?v=20261220a";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacaoDaReceita, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261220a";
-import { abrirBusca } from "./busca.js?v=20261220a";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261220a";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261220a";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261220a";
-import * as O from "./opcoes.js?v=20261220a";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261220a";
-import { icone } from "./icones.js?v=20261220a";
-import { abrirMenu } from "./menu.js?v=20261220a";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261220a";
-import { abrirRelatorio } from "./relatorio.js?v=20261220a";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261220a";
-import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261220a";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261220b";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220b";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro, medidaSal, faixaSal } from "./faixas.js?v=20261220b";
+import { sb, sessao, preferencias } from "./estado.js?v=20261220b";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacaoDaReceita, SAIS, leituraSulfatoCloreto, leituraZinco, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261220b";
+import { abrirBusca } from "./busca.js?v=20261220b";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261220b";
+import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261220b";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261220b";
+import * as O from "./opcoes.js?v=20261220b";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261220b";
+import { icone } from "./icones.js?v=20261220b";
+import { abrirMenu } from "./menu.js?v=20261220b";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261220b";
+import { abrirRelatorio } from "./relatorio.js?v=20261220b";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261220b";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261220b";
 
 // sujo = há alteração não salva; salvar = a gravação do editor aberto (null fora dele ou na só leitura).
 const editor = { sujo: false, salvar: null };
@@ -1869,6 +1869,16 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
     janelaPitch = { aoCalcular: (res) => { j.aoCalcular(res); atualizarCorpo(res); } };
   }
 
+  /** Faixa da roleta do sal (zinco, ascórbico), com a dose usual nos litros da água certa; null = a faixa padrão. */
+  function faixaSalDe(x, etapa) {
+    const f = faixaSal(x.sal, {});
+    if (!f) return null;
+    return { ...f, inicial: () => {
+      const v = calcularReceita(r).volumes;
+      return faixaSal(x.sal, { litrosAgua: etapa === "LAVAGEM" ? v.agua_lavagem_l : v.agua_mostura_l, litrosTotal: v.agua_total_l }).inicial;
+    } };
+  }
+
   // ---------- água: base, alvo, sais e perfil final (diluição fora da tela desde 24/11/2026) ----------
   function secaoAgua() {
     // Sais separados: os da mostura vão na água da mostura, os da lavagem na água de lavagem (perfis calculados à parte).
@@ -1880,8 +1890,9 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
         if (!lista.length) g.corpo.append(el("tr", {}, el("td", { colspan: 3, class: "nota", text: "Nenhum sal." })));
         for (const x of lista) {
           g.corpo.append(el("tr", {},
-            el("td", { dataset: { rotulo: "Sal" } }, comRotulo(campoSelect(x, "sal", O.SAL_AGUA, { aoMudar: mudou, desabilitado: des }), "Sal")),
-            el("td", { class: "num", dataset: { rotulo: "Gramas", unidade: "g" } }, comRotulo(campoNumero(x, "gramas", { casas: 1, aoMudar: mudou, desabilitado: des, rotulo: etapa === "MOSTURA" ? "Gramas na mostura" : "Gramas na lavagem" }), "Gramas")),
+            el("td", { dataset: { rotulo: "Sal" } }, comRotulo(campoSelect(x, "sal", O.SAL_AGUA, { aoMudar: () => { desenharSais(); mudou(); }, desabilitado: des }), "Sal")),
+            el("td", { class: "num", dataset: { rotulo: "Gramas", unidade: "g" } }, comRotulo(campoNumero(x, "gramas", { casas: medidaSal(x.sal).casas, aoMudar: mudou, desabilitado: des,
+              roleta: faixaSalDe(x, etapa) ?? undefined, rotulo: etapa === "MOSTURA" ? "Gramas na mostura" : "Gramas na lavagem" }), "Gramas")),
             leitura ? null : el("td", { class: "acoes-linha" },
               el("button", { type: "button", class: "icone perigo", title: "Remover", "aria-label": "Remover sal", text: "×", on: { click: () => { r.sais.splice(r.sais.indexOf(x), 1); desenharSais(); mudou(); } } }))));
         }
@@ -2074,7 +2085,8 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
           alvo ? el("td", { class: "num", text: numeroBR(Number(alvo[k] ?? 0), 0) }) : null))),
         el("tbody", { class: "perfil-indices" },
           linhaIndice("Alcalinidade residual (ppm)", "Alc. res.", O.AJUDA_VOLUME.alcalinidade_residual, (p) => numeroBR(p.alcalinidade_residual, 0)),
-          linhaIndice("Sulfato/cloreto", "SO₄/Cl", O.AJUDA_VOLUME.sulfato_cloreto, so4cl)),
+          linhaIndice("Sulfato/cloreto", "SO₄/Cl", O.AJUDA_VOLUME.sulfato_cloreto, so4cl),
+          a.panela.zinco_ppm > 0 ? linhaIndice("Zinco (ppm)", "Zn", O.AJUDA_VOLUME.zinco, (p) => numeroBR(p.zinco_ppm ?? 0, 2)) : null),
         el("tfoot", {}, el("tr", {}, el("td", { colspan: colunas, class: "leitura-so4" },
           "Sulfato/cloreto: mostura ", el("b", { text: leituraSo4(a.mostura) }), " · total ", el("b", { text: leituraSo4(a.panela) })))));
     }
@@ -2086,7 +2098,7 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
   // na quantidade = roleta; no nome = janela do item) com a escala do pH embaixo; Água de lavagem (fichas dos sais).
   // Abaixo da lavagem, a tabela curta da concentração final na água toda (íons em ppm, alvo, SO₄/Cl e alcalinidade
   // residual) e "Perfil completo ›" (a tabela de sempre, numa janela).
-  const NOME_SAL = { GESSO: "Sulfato de cálcio", CLORETO_CALCIO: "Cloreto de cálcio", SULFATO_MAGNESIO: "Sal amargo", CLORETO_MAGNESIO: "Cloreto de magnésio", CLORETO_SODIO: "Sal de cozinha", BICARBONATO_SODIO: "Bicarbonato de sódio" };
+  const NOME_SAL = O.NOME_SAL;
   const NOME_ACIDO = { LATICO_88: "Ácido lático 88%", FOSFORICO_10: "Ácido fosfórico 10%", FOSFORICO_85: "Ácido fosfórico 85%" };
 
   /** Janela simples no molde da janela do item (topo com ×, corpo, pé com ações e Pronto). Devolve { fechar }. */
@@ -2137,12 +2149,30 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
       ...(etapa === "MOSTURA" ? r.acidos.map((x) => ({ x, tipo: "acido" })) : [])];
     const nomeDe = ({ x, tipo }) => (tipo === "sal" ? NOME_SAL[x.sal] ?? x.sal : NOME_ACIDO[x.acido] ?? x.acido);
     const qtdDe = ({ x, tipo }) => Number(tipo === "sal" ? x.gramas : x.ml);
-    /** O que o sal põe nesta água: "+61 Ca · +147 SO₄ ppm". */
-    const aporte = (x, litros) => {
+    /** O que o sal põe nesta água: "+61 Ca · +147 SO₄ ppm"; zinco com 2 casas ("+0,45 Zn ppm", o SO₄ dele só se
+     *  passar de 1 ppm); ácido ascórbico: "antioxidante" (na mostura, com o quanto baixa o pH). */
+    const aporte = (x, litros, res = null) => {
       const t = SAIS[x.sal];
       const g = Number(x.gramas);
       if (!t || !(g > 0) || !(litros > 0)) return null;
-      return `${Object.entries(t).map(([ion, ppm]) => `+${numeroBR((ppm * g) / litros, 0)} ${O.SIMBOLO_ION[ion]}`).join(" · ")} ppm`;
+      if (x.sal === "ACIDO_ASCORBICO") {
+        const e = res && etapaSal(x) === "MOSTURA" ? efeitoNoPh(x, res) : null;
+        return e ? `antioxidante · ${e}` : "antioxidante";
+      }
+      const partes = Object.entries(t).map(([ion, ppm]) => {
+        const v = (ppm * g) / litros;
+        if (ion === "zinco_ppm") return `+${numeroBR(v, 2)} Zn`;
+        if (x.sal === "SULFATO_ZINCO" && v < 1) return null;
+        return `+${numeroBR(v, 0)} ${O.SIMBOLO_ION[ion]}`;
+      }).filter(Boolean);
+      return `${partes.join(" · ")} ppm`;
+    };
+    /** Quanto o item (ácido ou sal ácido, como o ascórbico) baixa o pH da mostura, com os outros mantidos. */
+    const efeitoNoPh = (x, res) => {
+      const m = res.ph_mostura;
+      if (!m) return null;
+      const sem = calcularReceita({ ...r, sais: r.sais.filter((a) => a !== x), acidos: r.acidos.filter((a) => a !== x) }).ph_mostura?.ph;
+      return sem == null ? null : `pH ${numeroBR(m.ph - sem, 2)}`;
     };
     /** Quanto o ácido baixa o pH da mostura (com os outros ácidos mantidos). */
     const efeitoAcido = (x, res) => {
@@ -2151,20 +2181,24 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
       const sem = r.acidos.length === 1 ? m.ph_sem_acido : calcularReceita({ ...r, acidos: r.acidos.filter((a) => a !== x) }).ph_mostura?.ph;
       return sem == null ? null : `pH ${numeroBR(m.ph - sem, 2)}`;
     };
-    const descricao = (it, etapa, res) => (it.tipo === "sal" ? aporte(it.x, litrosDe(res, etapa)) : efeitoAcido(it.x, res)) ?? (qtdDe(it) > 0 ? "" : "Toque para pôr a quantidade");
+    const descricao = (it, etapa, res) => (it.tipo === "sal" ? aporte(it.x, litrosDe(res, etapa), res) : efeitoAcido(it.x, res)) ?? (qtdDe(it) > 0 ? "" : "Toque para pôr a quantidade");
     const campoQtd = (it, etapa, rotulo) => {
       const sal = it.tipo === "sal";
+      const md = sal ? medidaSal(it.x.sal) : { casas: 1, passo: 0.5, passoTxt: "0,5 mL" };
       return campoQuantidade(it.x, sal ? "gramas" : "ml", {
-        casas: 1, passo: 0.5, passoTxt: sal ? "0,5 g" : "0,5 mL", unidade: sal ? "g" : "mL", desabilitado: des, aoMudar: (c) => mudou(c),
+        casas: md.casas, passo: md.passo, passoTxt: md.passoTxt, unidade: sal ? "g" : "mL", desabilitado: des, aoMudar: (c) => mudou(c),
+        roleta: sal ? faixaSalDe(it.x, etapa) ?? undefined : undefined,
         rotulo: rotulo ?? `${nomeDe(it)} ${etapa === "LAVAGEM" ? "na lavagem" : "na mostura"} (${sal ? "g" : "mL"})`,
       });
     };
+    /** Quantidade por litro: g/L; abaixo de 0,1 g/L (zinco, ascórbico) em mg/L. */
+    const porLitroTxt = (g, litros) => (g / litros < 0.1 ? `${numeroBR((g * 1000) / litros, g * 1000 / litros < 10 ? 1 : 0)} mg/L` : `${numeroBR(g / litros, 2)} g/L`);
 
     // ---- linha de um sal ou ácido (ficha) ----
     const linhaItem = (it, etapa) => {
       const sub = el("span", { class: "ing-sub" });
       const porLitro = el("span", { class: "ficha-valor2" });
-      const li = el("li", { class: `ing ficha agua-item ${it.tipo}` },
+      const li = el("li", { class: `ing ficha agua-item ${it.tipo}${it.tipo === "sal" && it.x.sal === "ACIDO_ASCORBICO" ? " acido" : ""}` },
         el("span", { class: "ing-cor ficha-ponto", "aria-hidden": "true" }),
         el("button", { type: "button", class: "ing-nome", "aria-haspopup": "dialog", "aria-label": `Detalhes de ${nomeDe(it)}`, on: { click: () => abrirItem(it, etapa) } },
           el("span", { class: "ing-nome-linha" }, el("strong", { class: "ing-nome-txt", text: nomeDe(it) })), sub),
@@ -2173,7 +2207,7 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
       refrescos.push((res) => {
         sub.textContent = descricao(it, etapa, res);
         const litros = litrosDe(res, etapa);
-        porLitro.textContent = it.tipo === "sal" && litros > 0 && qtdDe(it) > 0 ? `${numeroBR(qtdDe(it) / litros, 2)} g/L` : "";
+        porLitro.textContent = it.tipo === "sal" && litros > 0 && qtdDe(it) > 0 ? porLitroTxt(qtdDe(it), litros) : "";
       });
       return li;
     };
@@ -2251,7 +2285,9 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
         el("p", { class: "agua-total-indices" },
           el("span", {}, "SO₄/Cl ", el("b", { text: t.sulfato_cloreto == null ? "—" : numeroBR(t.sulfato_cloreto, 2) }),
             leituraSo4 ? ` ${leituraSo4}` : "", pAlvo?.sulfato_cloreto != null ? ` (alvo ${numeroBR(pAlvo.sulfato_cloreto, 2)})` : ""),
-          el("span", {}, "Alc. residual ", el("b", { text: `${numeroBR(t.alcalinidade_residual, 0)} ppm` }))));
+          el("span", {}, "Alc. residual ", el("b", { text: `${numeroBR(t.alcalinidade_residual, 0)} ppm` })),
+          t.zinco_ppm > 0 ? el("span", { class: `agua-zinco ${leituraZinco(t.zinco_ppm) === "IDEAL" ? "ok" : leituraZinco(t.zinco_ppm) === "ACEITAVEL" ? "perto" : "fora"}` },
+            "Zinco ", el("b", { text: `${numeroBR(t.zinco_ppm, 2)} ppm` }), ` ${O.LEITURA_ZINCO[leituraZinco(t.zinco_ppm)]}`, info(O.AJUDA_VOLUME.zinco)) : null));
     };
     function abrirPerfil() {
       if (document.querySelector("dialog.item-janela") || !ultimoRes) return;
@@ -2264,7 +2300,7 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
     function abrirEscolha(etapa) {
       if (document.querySelector("dialog.item-janela")) return;
       const opcoes = [
-        ...O.SAL_AGUA.map(([v, rot]) => ({ tipo: "sal", v, rot, sub: Object.keys(SAIS[v]).map((k) => O.SIMBOLO_ION[k]).join(" + ") })),
+        ...O.SAL_AGUA.map(([v, rot]) => ({ tipo: "sal", v, rot, sub: O.USO_SAL[v] ?? Object.keys(SAIS[v]).map((k) => O.SIMBOLO_ION[k]).join(" + ") })),
         ...(etapa === "MOSTURA" ? O.ACIDO.map(([v, rot]) => ({ tipo: "acido", v, rot, sub: "baixa o pH da mostura" })) : [])];
       const janela = abrirJanelaAgua({ classe: "agua-escolha", titulo: etapa === "MOSTURA" ? "Adicionar na mostura" : "Adicionar na lavagem",
         corpo: el("ul", { class: "agua-opcoes" }, opcoes.map((o) => el("li", {},
@@ -2284,14 +2320,20 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
       if (!lista.includes(x)) return;
       const efeito = el("p", { class: "agua-efeito", "aria-live": "polite" });
       const qtd = campoQtd(it, etapa, "Quantidade");
+      const caixaQtd = el("div", { class: "ing-qtd" }, qtd);
       const escolha = campoSelect(x, tipo === "sal" ? "sal" : "acido", tipo === "sal" ? O.SAL_AGUA : O.ACIDO,
-        { aoMudar: () => { janela.nome.textContent = nomeDe(it); mudou(); }, desabilitado: des, rotulo: tipo === "sal" ? "Sal" : "Ácido" });
+        { aoMudar: () => {
+          janela.nome.textContent = nomeDe(it);
+          // Cada sal tem a sua medida (zinco em milésimos de grama): o campo é refeito com as casas e a roleta dele.
+          if (tipo === "sal") preencher(caixaQtd, campoQtd(it, etapa, "Quantidade"));
+          mudou();
+        }, desabilitado: des, rotulo: tipo === "sal" ? "Sal" : "Ácido" });
       const janela = abrirJanelaAgua({
         classe: `agua-item-janela ${ETAPA[etapa]}`, titulo: nomeDe(it),
         sub: el("span", { class: "item-sub", text: etapa === "LAVAGEM" ? "Na água de lavagem" : "Na água da mostura" }),
         corpo: [
           el("div", { class: "item-principal" }, el("div", { class: "item-bloco" },
-            el("div", { class: "item-rotulo-linha" }, el("span", { class: "item-rotulo", text: "Quantidade" })), el("div", { class: "ing-qtd" }, qtd))),
+            el("div", { class: "item-rotulo-linha" }, el("span", { class: "item-rotulo", text: "Quantidade" })), caixaQtd)),
           el("div", { class: "grade-form" }, el("label", {}, el("span", { text: tipo === "sal" ? "Sal" : "Ácido" }), escolha)),
           efeito],
         acoes: leitura ? [] : [el("button", { type: "button", class: "perigo pequeno", text: "Remover", on: { click: () => {
@@ -2309,8 +2351,12 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
       janelaAberta = (res) => {
         if (tipo === "sal") {
           const litros = litrosDe(res, etapa);
-          const a = aporte(x, litros);
-          efeito.textContent = a ? `Nesta água (${numeroBR(litros, 1)} L): ${a} · ${numeroBR(Number(x.gramas) / litros, 2)} g/L` : "";
+          const a = aporte(x, litros, res);
+          let txt = a ? `Nesta água (${numeroBR(litros, 1)} L): ${a} · ${porLitroTxt(Number(x.gramas), litros)}` : "";
+          const zn = res.agua?.panela?.zinco_ppm;
+          if (a && x.sal === "SULFATO_ZINCO" && zn > 0) txt += ` · na água toda ${numeroBR(zn, 2)} ppm de zinco: ${O.LEITURA_ZINCO[leituraZinco(zn)]} (faixa 0,1–0,3)`;
+          if (a && x.sal === "ACIDO_ASCORBICO" && etapa === "LAVAGEM") txt += " · na lavagem não entra no pH";
+          efeito.textContent = txt;
         } else {
           const m = res.ph_mostura;
           const e = efeitoAcido(x, res);

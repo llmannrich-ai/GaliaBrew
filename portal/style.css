@@ -2089,6 +2089,8 @@ table.agua-total-tabela { width: 100%; table-layout: fixed; border-collapse: col
 .agua-total-tabela tr.alvo :is(th, td) { border-top: 1px solid var(--linha); }
 .agua-total-indices { display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin: .35rem 0 0; font-size: calc(.8125rem * var(--fs-rotulo)); color: var(--suave); }
 .agua-total-indices b { color: var(--tinta); }
+.agua-total-indices .agua-zinco.perto b { color: var(--ambar); }
+.agua-total-indices .agua-zinco.fora b { color: var(--fora); }
 /* janelas da água: opções de sal/ácido em botões de linha inteira; o efeito ao vivo embaixo */
 .agua-opcoes { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; }
 button.agua-opcao {

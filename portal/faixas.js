@@ -160,6 +160,35 @@ export const FAIXAS = {
   passo_lupulo_g: { min: 1, max: 50, passo: 1, inicial: 5 },
 };
 
+/**
+ * Medida de cada sal da água na tela (20/12/2026): casas decimais, passo dos ± e faixa da roleta. Os sais comuns ficam
+ * em gramas com 1 casa; o sulfato de zinco vai em miligramas de sal (0,03 g em 25 L) e o ácido ascórbico em décimos
+ * de grama. `porLitro` = dose usual em g por litro (valor de partida da roleta) e `base` = sobre que água ela se
+ * calcula: "total" (zinco: o que chega ao mosto) ou "agua" (a água onde o sal vai).
+ */
+const MEDIDA_PADRAO = { casas: 1, passo: 0.5, passoTxt: "0,5 g", faixa: null, porLitro: null, base: "agua" };
+export const MEDIDA_SAL = {
+  // 0,2 ppm de zinco: 0,2 mg/L ÷ 227,4 mg de Zn por g de ZnSO₄·7H₂O → ≈ 0,00088 g de sal por litro de mosto.
+  SULFATO_ZINCO: { casas: 3, passo: 0.005, passoTxt: "0,005 g", porLitro: 0.2 / 227.36, base: "total",
+    faixa: { min: 0, max: 1, segmentos: [[0.1, 0.002], [0.3, 0.005], [1, 0.05]] } },
+  // ~20 mg por litro (antioxidante na mostura).
+  ACIDO_ASCORBICO: { casas: 2, passo: 0.05, passoTxt: "0,05 g", porLitro: 0.02, base: "agua",
+    faixa: { min: 0, max: 20, segmentos: [[2, 0.05], [20, 0.5]] } },
+};
+export function medidaSal(sal) {
+  return { ...MEDIDA_PADRAO, ...(MEDIDA_SAL[sal] ?? {}) };
+}
+/** Faixa da roleta do sal, com o valor de partida pela dose usual (litros da água certa); null = a faixa `gramas`. */
+export function faixaSal(sal, { litrosAgua = 0, litrosTotal = 0 } = {}) {
+  const m = medidaSal(sal);
+  if (!m.faixa) return null;
+  const litros = m.base === "total" ? litrosTotal : litrosAgua;
+  const ini = litros > 0 ? m.porLitro * litros : m.faixa.min;
+  // Arredonda ao passo da roda em que cai (a roda abre num valor da grade).
+  const passo = (m.faixa.segmentos.find(([ate]) => ini <= ate) ?? m.faixa.segmentos.at(-1))[1];
+  return { ...m.faixa, inicial: Number((Math.max(passo, Math.round(ini / passo) * passo)).toFixed(m.casas)) };
+}
+
 /** Campos com o mesmo nome em lugares diferentes (temperatura, tempo): faixa própria, escolhida no próprio campo. */
 export const FAIXAS_LUGAR = {
   temp_mostura: { min: 30, max: 100, passo: 0.5, inicial: 66 },

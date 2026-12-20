@@ -1,6 +1,6 @@
 // opcoes.js — listas de valores (iguais aos CHECK do banco) e conversão de cor para a tela.
-import { preferencias } from "./estado.js?v=20261220a";
-import { ebcDeSrm, srmDeEbc, LEVEDURA_PADRAO } from "./calculos.js?v=20261220a";
+import { preferencias } from "./estado.js?v=20261220b";
+import { ebcDeSrm, srmDeEbc, LEVEDURA_PADRAO } from "./calculos.js?v=20261220b";
 
 export const TIPO_FERMENTAVEL = [
   ["GRAO", "Grão / malte"], ["EXTRATO", "Extrato líquido"], ["EXTRATO_SECO", "Extrato seco"], ["ACUCAR", "Açúcar"],
@@ -81,7 +81,8 @@ export const AJUDA_VOLUME = {
   agua_origem: "A água que você usa. Aparecem só as águas que você cadastrou (Cadastros → Águas, com os números da análise, da companhia de água ou do rótulo da mineral). Fica copiada na receita.",
   agua_alvo: "Perfil que você quer atingir, só para comparar: perfis do catálogo por tipo de cerveja.",
   agua_diluicao_pct: "Parte da água trocada por destilada ou de osmose (sem íons). 50% corta pela metade todos os íons da origem.",
-  sais_agua: "Gramas de cada sal, separados por água: os da mostura dissolvem na água da mostura (e entram no pH), os da lavagem na água de lavagem. Cada perfil é calculado no próprio volume; Total = as duas águas juntas, o que chega à fervura.",
+  sais_agua: "Gramas de cada sal, separados por água: os da mostura dissolvem na água da mostura (e entram no pH), os da lavagem na água de lavagem. Cada perfil é calculado no próprio volume; Total = as duas águas juntas, o que chega à fervura. Sulfato de zinco (ZnSO₄·7H₂O): nutriente da levedura, faixa usual 0,1 a 0,3 ppm de zinco no mosto (≈ 0,015 a 0,04 g de sal em 30 L de água); parte fica no bagaço, por isso muitos põem no fim da fervura. Ácido ascórbico: antioxidante, uso comum de 10 a 30 mg por litro; na mostura entra no pH como ácido fraco.",
+  zinco: "Zinco do sulfato de zinco na água toda do dia, em ppm. A levedura precisa de 0,1 a 0,3 ppm no mosto; acima de 0,5 sobra e acima de 1 atrapalha a fermentação. Estimativa: parte do zinco fica no bagaço e no trub.",
   sulfato_cloreto: "Sulfato realça o amargor e seca; cloreto arredonda e dá corpo. Abaixo de 0,8: maltada; 0,8 a 1,3: equilibrada; acima de 2: seca e amarga.",
   alcalinidade_residual: "Alcalinidade (como CaCO₃) menos o efeito do cálcio e do magnésio. Alta (acima de ~50) puxa o pH da mostura para cima: combina com maltes escuros; para cervejas claras, quanto mais baixa melhor.",
   acidos: "Ácido colocado na água da mostura, em mL. Baixa o pH. Para acidificar a água de lavagem, anote em Notas.",
@@ -92,7 +93,13 @@ export const AJUDA_VOLUME = {
 export const SAL_AGUA = [
   ["GESSO", "Sulfato de cálcio"], ["CLORETO_CALCIO", "Cloreto de cálcio"], ["SULFATO_MAGNESIO", "Sal amargo (sulfato de magnésio)"],
   ["CLORETO_MAGNESIO", "Cloreto de magnésio"], ["CLORETO_SODIO", "Sal de cozinha (cloreto de sódio)"], ["BICARBONATO_SODIO", "Bicarbonato de sódio"],
+  ["SULFATO_ZINCO", "Sulfato de zinco"], ["ACIDO_ASCORBICO", "Ácido ascórbico (vitamina C)"],
 ];
+/** Nome curto (fichas da água, janela) e para que serve cada sal (lista do "+"). */
+export const NOME_SAL = { GESSO: "Sulfato de cálcio", CLORETO_CALCIO: "Cloreto de cálcio", SULFATO_MAGNESIO: "Sal amargo", CLORETO_MAGNESIO: "Cloreto de magnésio",
+  CLORETO_SODIO: "Sal de cozinha", BICARBONATO_SODIO: "Bicarbonato de sódio", SULFATO_ZINCO: "Sulfato de zinco", ACIDO_ASCORBICO: "Ácido ascórbico" };
+export const USO_SAL = { SULFATO_ZINCO: "Zn · nutriente da levedura", ACIDO_ASCORBICO: "antioxidante (vitamina C) · baixa um pouco o pH" };
+export const LEITURA_ZINCO = { BAIXO: "baixo", IDEAL: "ideal", ACEITAVEL: "um pouco alto", ALTO: "alto" };
 export const NOME_ION = { calcio_ppm: "Cálcio (Ca)", magnesio_ppm: "Magnésio (Mg)", sodio_ppm: "Sódio (Na)", sulfato_ppm: "Sulfato (SO₄)", cloreto_ppm: "Cloreto (Cl)", bicarbonato_ppm: "Bicarbonato (HCO₃)" };
 export const SIMBOLO_ION = { calcio_ppm: "Ca", magnesio_ppm: "Mg", sodio_ppm: "Na", sulfato_ppm: "SO₄", cloreto_ppm: "Cl", bicarbonato_ppm: "HCO₃" };
 export const LEITURA_SO4_CL = {
