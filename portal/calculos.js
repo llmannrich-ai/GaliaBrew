@@ -378,7 +378,7 @@ export function situacaoInoculacao(pct) {
 export const IONS = ["calcio_ppm", "magnesio_ppm", "sodio_ppm", "sulfato_ppm", "cloreto_ppm", "bicarbonato_ppm"];
 
 // Massas molares (g/mol). 1 g de sal em 1 L dá (massa do íon × quantos ÷ massa do sal) × 1000 mg/L (ppm).
-const M = { Ca: 40.078, Mg: 24.305, Na: 22.990, SO4: 96.06, Cl: 35.453, HCO3: 61.017, H2O: 18.015 };
+const M = { Ca: 40.078, Mg: 24.305, Na: 22.990, SO4: 96.06, Cl: 35.453, HCO3: 61.017, H2O: 18.015, Zn: 65.38, ASCORBICO: 176.12 };
 const ppmPorGL = (massaSal, partes) => Object.fromEntries(Object.entries(partes).map(([ion, m]) => [ion, (m / massaSal) * 1000]));
 export const SAIS = {
   GESSO:             ppmPorGL(M.Ca + M.SO4 + 2 * M.H2O,      { calcio_ppm: M.Ca, sulfato_ppm: M.SO4 }),          // CaSO₄·2H₂O
@@ -387,7 +387,22 @@ export const SAIS = {
   CLORETO_MAGNESIO:  ppmPorGL(M.Mg + 2 * M.Cl + 6 * M.H2O,   { magnesio_ppm: M.Mg, cloreto_ppm: 2 * M.Cl }),     // MgCl₂·6H₂O
   CLORETO_SODIO:     ppmPorGL(M.Na + M.Cl,                   { sodio_ppm: M.Na, cloreto_ppm: M.Cl }),            // NaCl (sal de cozinha)
   BICARBONATO_SODIO: ppmPorGL(M.Na + M.HCO3,                 { sodio_ppm: M.Na, bicarbonato_ppm: M.HCO3 }),      // NaHCO₃
+  // Sulfato de zinco (20/12/2026, pedido do responsável): nutriente da levedura. Zinco fora dos 6 íons do perfil (fica em
+  // `zinco_ppm`, dose de décimos de ppm); o sulfato entra no SO₄ (quase nada nas doses usuais).
+  SULFATO_ZINCO:     ppmPorGL(M.Zn + M.SO4 + 7 * M.H2O,      { zinco_ppm: M.Zn, sulfato_ppm: M.SO4 }),           // ZnSO₄·7H₂O
+  // Ácido ascórbico (vitamina C, 20/12/2026): antioxidante, sem íons; na mostura é um ácido fraco e entra no pH
+  // (phMostura, `ascorbico_g`).
+  ACIDO_ASCORBICO:   {},                                                                                         // C₆H₈O₆
 };
+/** Zinco na água toda (mosto): faixa usual para a levedura, em ppm. Acima de ~0,5 sobra (e acima de 1 atrapalha). */
+export const ZINCO_IDEAL = { min: 0.1, max: 0.3, alto: 0.5 };
+export function leituraZinco(ppm) {
+  if (!(ppm > 0)) return null;
+  if (ppm < ZINCO_IDEAL.min) return "BAIXO";
+  if (ppm <= ZINCO_IDEAL.max) return "IDEAL";
+  if (ppm <= ZINCO_IDEAL.alto) return "ACEITAVEL";
+  return "ALTO";
+}
 
 /**
  * Perfil final da água: origem diluída com água destilada/osmose (`diluicaoPct` % do volume) + sais (gramas no
@@ -397,16 +412,22 @@ export const SAIS = {
 export function perfilAgua({ origem = {}, diluicaoPct = 0, sais = [], litros }) {
   const fator = 1 - Math.min(100, Math.max(0, num(diluicaoPct))) / 100;
   const ions = Object.fromEntries(IONS.map((k) => [k, num(origem[k]) * fator]));
+  let zinco = 0;
   if (litros > 0) {
     for (const s of sais) {
       const tabela = SAIS[s.sal];
       if (!tabela || !(num(s.gramas) > 0)) continue;
-      for (const [ion, ppm] of Object.entries(tabela)) ions[ion] += (ppm * num(s.gramas)) / litros;
+      for (const [ion, ppm] of Object.entries(tabela)) {
+        const v = (ppm * num(s.gramas)) / litros;
+        if (ion === "zinco_ppm") zinco += v;
+        else ions[ion] += v;
+      }
     }
   }
   const alcalinidade = ions.bicarbonato_ppm * (50.04 / M.HCO3);
   return {
     ions,
+    zinco_ppm: zinco,
     sulfato_cloreto: ions.cloreto_ppm > 0 ? ions.sulfato_ppm / ions.cloreto_ppm : null,
     alcalinidade,
     alcalinidade_residual: alcalinidade - ions.calcio_ppm / 1.4 - ions.magnesio_ppm / 1.7,
@@ -457,7 +478,9 @@ export function leituraSulfatoCloreto(r) {
 export const PH_ALVO_PADRAO = 5.4;
 const TAMPAO = { BASE: 40, CRISTAL: 80, TORRADO: 200 };          // mEq/(kg·pH)
 const ACIDO_MALTE_ACIDIFICADO = 333;                              // mEq/kg (≈ 3% de ácido lático)
-const PKA_LATICO = 3.86, PKA_CARBONICO = 6.35, PKA2_FOSFORICO = 7.2;
+const PKA_LATICO = 3.86, PKA_CARBONICO = 6.35, PKA2_FOSFORICO = 7.2, PKA_ASCORBICO = 4.17;
+/** mEq que 1 g de ácido ascórbico (sólido, 176,12 g/mol, 1 próton até o pH da mostura) libera no pH `ph`. */
+export const meqAscorbicoPorG = (ph) => (1000 / M.ASCORBICO) / (1 + 10 ** (PKA_ASCORBICO - ph));
 
 // Ácidos líquidos: mmol de ácido por mL (densidade × concentração ÷ massa molar).
 export const ACIDOS = {
@@ -489,7 +512,7 @@ export function classificarMalte(f) {
  * pH estimado da mostura. `maltes`: [{ nome, cor_srm, quantidade_kg }] (só os que vão na mostura); `litros`: água da
  * mostura; `ions`: perfil da água (ppm) — com os sais; `acidos`: [{ acido, ml }] na mostura.
  */
-export function phMostura({ maltes, litros, ions = {}, acidos = [] }) {
+export function phMostura({ maltes, litros, ions = {}, acidos = [], ascorbico_g = 0 }) {
   const kg = maltes.reduce((s, m) => s + num(m.quantidade_kg), 0);
   if (!(kg > 0) || !(litros > 0)) return null;
   const cls = maltes.map((m) => ({ ...classificarMalte(m), kg: num(m.quantidade_kg) }));
@@ -500,7 +523,8 @@ export function phMostura({ maltes, litros, ions = {}, acidos = [] }) {
     const alcalinidade = hco3 * (1 - 1 / (1 + 10 ** (PKA_CARBONICO - ph)));                         // HCO₃ que vira H₂CO₃
     const acidoMalte = cls.reduce((s, c) => s + (c.acido_meq_kg * c.kg) / (1 + 10 ** (PKA_LATICO - ph)), 0);
     const acidoLiq = acidos.reduce((s, a) => s + num(a.ml) * meqPorMl(a.acido, ph), 0);
-    return maltes_ - alcalinidade + caMg + acidoMalte + acidoLiq + extraAcidoMeq;
+    const ascorbico = num(ascorbico_g) * meqAscorbicoPorG(ph);
+    return maltes_ - alcalinidade + caMg + acidoMalte + acidoLiq + ascorbico + extraAcidoMeq;
   };
   const resolver = (extra = 0) => {
     let lo = 3.5, hi = 7.5;
@@ -512,7 +536,7 @@ export function phMostura({ maltes, litros, ions = {}, acidos = [] }) {
   const acidoPara = (alvo) => Math.max(0, -balanco(alvo));
   return {
     ph,
-    ph_sem_acido: acidos.length ? phMostura({ maltes, litros, ions, acidos: [] }).ph : ph,
+    ph_sem_acido: acidos.length ? phMostura({ maltes, litros, ions, acidos: [], ascorbico_g }).ph : ph,
     meq_para: acidoPara,
     ml_para: (alvo, acido = "LATICO_88") => acidoPara(alvo) / meqPorMl(acido, alvo),
     classes: cls.map((c) => c.classe),
@@ -685,7 +709,8 @@ export function calcularReceita(r) {
   const maltesMostura = fermentaveis.filter((f) => f.etapa === "MOSTURA" && !ACUCAR_PRONTO.has(f.tipo) && num(f.quantidade_kg) > 0);
   const ionsMostura = agua?.mostura.ions ?? perfilAgua({ origem: {}, litros: aguaMostura }).ions;
   const mostura = maltesMostura.length && aguaMostura > 0
-    ? phMostura({ maltes: maltesMostura, litros: aguaMostura, ions: ionsMostura, acidos: r.acidos ?? [] })
+    ? phMostura({ maltes: maltesMostura, litros: aguaMostura, ions: ionsMostura, acidos: r.acidos ?? [],
+        ascorbico_g: sais.filter((x) => x.etapa === "MOSTURA" && x.sal === "ACIDO_ASCORBICO").reduce((s, x) => s + Math.max(0, num(x.gramas)), 0) })
     : null;
   const phMosturaRes = mostura
     ? { ph: mostura.ph, ph_sem_acido: mostura.ph_sem_acido, alvo: PH_ALVO_PADRAO,

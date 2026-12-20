@@ -5,7 +5,7 @@
 // (→ SRM), evaporação em % por hora. Os números do arquivo (OG, IBU, cor) ficam em extras.arquivo, para comparar.
 // Programas diferentes usam a eficiência e a umidade do malte de jeitos diferentes; quando o arquivo traz a OG
 // estimada, o leitor escolhe a combinação que reproduz essa OG (ver `calibrar`).
-import { calcularReceita, srmDeLovibond, sgDePlato } from "./calculos.js?v=20261214b";
+import { calcularReceita, srmDeLovibond, sgDePlato } from "./calculos.js?v=20261220a";
 
 // ---------------------------------------------------------------------------------------------------------------
 // XML mínimo (o BeerXML não usa atributos nem espaços de nome): árvore { nome, filhos, texto }.
@@ -112,6 +112,8 @@ const ETAPA_OUTRO = { mash: "MOSTURA", sparge: "MOSTURA", boil: "FERVURA", prima
 
 // Sal da água pelo nome (inglês e português) → código do banco (jsonb `sais`).
 const SAIS_NOME = [
+  [/zinc sulfate|zinc sulphate|sulfato de zinco|znso4/, "SULFATO_ZINCO"],
+  [/ascorbic|ascorbico|vitamin c|vitamina c/, "ACIDO_ASCORBICO"],
   [/gypsum|gesso|calcium sulfate|sulfato de calcio|caso4/, "GESSO"],
   [/calcium chloride|cloreto de calcio|cacl/, "CLORETO_CALCIO"],
   [/epsom|magnesium sulfate|sulfato de magnesio|sal amargo|mgso4/, "SULFATO_MAGNESIO"],
@@ -211,10 +213,10 @@ function diverso(m, destino) {
   const peso = sim(m, "AMOUNT_IS_WEIGHT");
   const tipo = TIPO_OUTRO[normalizar(txt(m, "TYPE"))] ?? (/whirlfloc|irish moss|musgo|clarific|gelatin|biofine|polyclar/.test(n) ? "CLARIFICANTE"
     : /nutrient|nutriente|servomyces/.test(n) ? "NUTRIENTE" : "OUTRO");
-  if (tipo === "SAL_AGUA" || /acid|acido/.test(n)) {
+  if (tipo === "SAL_AGUA" || /acid|acido|zinc|zinco/.test(n)) {
     const sal = SAIS_NOME.find(([re]) => re.test(n))?.[1];
     if (sal && peso && (uso === "mash" || uso === "sparge")) {
-      destino.sais.push({ sal, gramas: arred(q * 1000, 2), etapa: uso === "sparge" ? "LAVAGEM" : "MOSTURA" });
+      destino.sais.push({ sal, gramas: arred(q * 1000, 3), etapa: uso === "sparge" ? "LAVAGEM" : "MOSTURA" });
       return;
     }
     const acido = ACIDOS_NOME.find(([re]) => re.test(n));

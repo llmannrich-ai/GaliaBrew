@@ -131,6 +131,17 @@ test("BeerXML: sais e ácido vão para a água (mostura/lavagem); o resto para O
     ["Whirlfloc Tablet", "CLARIFICANTE", 1, "UN", "FERVURA", 15], ["Irish Moss", "CLARIFICANTE", 4, "G", "FERVURA", 10]]);
 });
 
+test("BeerXML: sulfato de zinco e ácido ascórbico na mostura vão para os sais; no envase ficam em Outros", () => {
+  const xml = arquivo().replace("</MISCS>", `
+  <MISC><NAME>Zinc Sulfate</NAME><TYPE>Other</TYPE><USE>Mash</USE><AMOUNT>0.000025</AMOUNT><AMOUNT_IS_WEIGHT>TRUE</AMOUNT_IS_WEIGHT></MISC>
+  <MISC><NAME>Ascorbic Acid</NAME><TYPE>Water Agent</TYPE><USE>Sparge</USE><AMOUNT>0.0004</AMOUNT><AMOUNT_IS_WEIGHT>TRUE</AMOUNT_IS_WEIGHT></MISC>
+  <MISC><NAME>Vitamin C</NAME><TYPE>Other</TYPE><USE>Bottling</USE><AMOUNT>0.0005</AMOUNT><AMOUNT_IS_WEIGHT>TRUE</AMOUNT_IS_WEIGHT></MISC>
+ </MISCS>`);
+  const r = lerBeerXML(xml).receitas[0];
+  assert.deepEqual(r.sais.slice(2), [{ sal: "SULFATO_ZINCO", gramas: 0.025, etapa: "MOSTURA" }, { sal: "ACIDO_ASCORBICO", gramas: 0.4, etapa: "LAVAGEM" }]);
+  assert.ok(r.outros.some((o) => o.nome === "Vitamin C" && o.etapa === "ENVASE"), "vitamina C no envase fica em Outros");
+});
+
 test("BeerXML: mostura (mash out reconhecido) e fermentação (primária + maturação; secundária de 0 dias fora)", () => {
   const r = lerBeerXML(arquivo()).receitas[0];
   assert.deepEqual(r.mostura.map((m) => [m.tipo, m.temperatura_c, m.tempo_min, m.rampa_min]), [["TEMPERATURA", 66, 60, null], ["MASH_OUT", 76, 10, 8]]);
