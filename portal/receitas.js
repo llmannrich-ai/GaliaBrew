@@ -1,21 +1,21 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261214b";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261214b";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "./faixas.js?v=20261214b";
-import { sb, sessao, preferencias } from "./estado.js?v=20261214b";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacaoDaReceita, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261214b";
-import { abrirBusca } from "./busca.js?v=20261214b";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261214b";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261214b";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261214b";
-import * as O from "./opcoes.js?v=20261214b";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261214b";
-import { icone } from "./icones.js?v=20261214b";
-import { abrirMenu } from "./menu.js?v=20261214b";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261214b";
-import { abrirRelatorio } from "./relatorio.js?v=20261214b";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261214b";
-import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261214b";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261220a";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220a";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "./faixas.js?v=20261220a";
+import { sb, sessao, preferencias } from "./estado.js?v=20261220a";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacaoDaReceita, SAIS, leituraSulfatoCloreto, perfilAgua, etapaSal, separarSaisAntigos } from "./calculos.js?v=20261220a";
+import { abrirBusca } from "./busca.js?v=20261220a";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261220a";
+import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261220a";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261220a";
+import * as O from "./opcoes.js?v=20261220a";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261220a";
+import { icone } from "./icones.js?v=20261220a";
+import { abrirMenu } from "./menu.js?v=20261220a";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261220a";
+import { abrirRelatorio } from "./relatorio.js?v=20261220a";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261220a";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261220a";
 
 // sujo = há alteração não salva; salvar = a gravação do editor aberto (null fora dele ou na só leitura).
 const editor = { sujo: false, salvar: null };
@@ -1543,7 +1543,7 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
           rotular("Rendimento (% base seca)", campoNumero(item, "rendimento_pct", { ...campo, casas: 1, rotulo: "Rendimento (%)" })),
           rotular("Umidade (%)", campoNumero(item, "umidade_pct", { ...campo, casas: 1, rotulo: "Umidade (%)" })),
           rotular(`Cor (${O.unidadeCor()})`, campoNumero(item, "cor_srm", { ...campo, ...cor, casas: 1, rotulo: `Cor (${O.unidadeCor()})`, roleta: faixaCor(O.unidadeCor()) })),
-          rotular("Fermentável (%) — lactose = 0", campoNumero(item, "fermentavel_pct", { ...campo, casas: 0, rotulo: "Fermentável (%)" })),
+          rotular("Fermentável (%) — torrado 40, lactose 0", campoNumero(item, "fermentavel_pct", { ...campo, casas: 0, rotulo: "Fermentável (%)" })),
           blocoFonte(fonteNaReceita(item, cat.fermentaveis, "fermentavel_id"), { classe: "largo" })],
         aoCalcular: (x) => {
           pct.textContent = `${numeroBR(x.pct_peso, 1)}%`;
