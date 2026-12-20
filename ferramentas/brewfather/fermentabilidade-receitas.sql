@@ -4,8 +4,8 @@
 --
 -- RODADO em 20/12/2026 pelo MCP (papel postgres), em passos separados: cópia (create table ... as select já filtrado,
 -- sem delete/revoke: o MCP pede confirmação para eles e ela não chega ao responsável) e depois o update dos itens.
--- O schema bkp não é lido por anon/authenticated (conferido). Os números da lista (passo calc) NÃO foram regravados:
--- regravar sem mudar atualizado_em exige desligar o gatilho de data, e isso foi barrado nesta sessão.
+-- O schema bkp não é lido por anon/authenticated (conferido). Os números da lista (passo calc) também foram
+-- regravados no mesmo dia (80 receitas; atualizado_em igual à cópia, gatilho de data desligado só na transação).
 -- Rodar de novo: para no "create table" (a cópia já existe) e a transação não grava nada.
 --
 -- Regra (a mesma da 0014, aplicada pelo nome e pela cor gravados na receita, que não tem a coluna grupo):

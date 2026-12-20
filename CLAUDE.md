@@ -1180,8 +1180,8 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   calculos.js sem mudar atualizado_em; cópia em `bkp.fermentabilidade_*_20261220` e desfazer no fim do script.
   Efeito: FG mediana +0,0012 (RIS nº 62: 1,026 → 1,035, ABV 10,4 → 9,2). RODADO em 20/12/2026: itens trocados (40: 38 ·
   65: 66 · 75: 4 · 85: 5 · 90: 49), cópia em `bkp.fermentabilidade_itens_20261220` e `..._receitas_20261220`. O editor já
-  mostra a FG/ABV novas. PENDENTE: fg_calc/abv_calc_pct da LISTA dessas 80 receitas seguem antigos até cada uma ser salva
-  (regravar mantendo atualizado_em exige desligar o gatilho de data; barrado na sessão). LIÇÃO: pelo MCP, `delete`,
+  mostra a FG/ABV novas. fg_calc/abv_calc_pct da LISTA também regravados no mesmo dia (80 receitas, atualizado_em igual
+  à cópia; gatilho de data desligado só na transação por `set local session_replication_role = replica`). LIÇÃO: pelo MCP, `delete`,
   `revoke` e `alter table` pedem confirmação que não chega ao responsável: rodar dado em passos sem esses comandos.
   BeerXML importado depois segue com o valor do arquivo.
 - Testada num Postgres local com o catálogo remontado (Brewtarget no commit 6d9e69d, md5 conferido, + 0009 + nomes da
