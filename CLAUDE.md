@@ -235,7 +235,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261220b.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261220d.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e ilustração do responsável no pé (ver "Arte do pé do menu"). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura
@@ -848,7 +848,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   responsável). 1ª publicação assim: PR #3 (editor novo, celular, arte), 22/11/2026.
 - Pendente na proteção da `main`: marcar o teste "Cálculos e versões" como obrigatório e "Require branches to be up
   to date" (Settings → Branches → Edit). Sem isso, o GitHub não barra PR desatualizado.
-- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0013 aplicadas.
+- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0014 aplicadas.
 - A conexão MCP do Supabase precisa estar na org "Versa" (o coletor de notas está em outra org).
 - Pendente do responsável: (opcional) SMTP próprio para recuperação de senha dos amigos; (opcional) repositório privado (aí o Pages exige plano pago),
   desligar a extensão http no painel.
@@ -1162,6 +1162,28 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   320 × 568). Some no menu só de ícones (`display: none`, não baixa). Testes "toque: arte do responsável no pé do menu..."
   (as 6 imagens existem e carregam) e "toque 320 × 568: a arte do menu encolhe..."; capturas `p6f-celular-menu-logo`,
   `p6f-celular-menu-arte`, `p6f-celular-menu-arte-320-pilsen`.
+
+## Fermentabilidade dos maltes especiais (0014, 20/12/2026, pergunta do responsável: "por que o Carafa é 100% fermentável?")
+- "Fermentável (%)" = parte do extrato que a levedura fermenta na MESMA atenuação do resto do mosto; o resto fica inteiro
+  na FG (calculos.js). Até a 0014 todo malte do catálogo tinha 100 (Brewtarget sem o dado; a 0009 gravou 100 fixo).
+- 0014 (só UPDATE do catálogo, dono nulo, tipo GRAO, só quem estava em 100): caramelo/cristal e dextrina (Carapils,
+  Carafoam, Gold Swaen) < 20 SRM 85 · 20-59 SRM 75 · ≥ 60 SRM 65; torrado (grupo TORRADO, Carafa, Black Swaen ou ≥ 200
+  SRM fora do caramelo) < 200 SRM 60 · ≥ 200 SRM 40; outros grãos ≥ 20 SRM (melanoidina, biscoito, âmbar, aromático,
+  abbey) 90. 160 maltes; regra em `extras.fermentavel_regra`. ESTIMATIVA (nenhum fabricante publica): cristal em
+  infusão atenua ~40-50% e mosturado com base ~70-90% do base; torrado ~25-30% de atenuação; Castro, Affonso e Lehman
+  (Fermentation 7:137, 2021): 20% de especial baixa a atenuação em ~1-10%. Efeito (calculos.js, levedura 77%):
+  Schwarzbier com 250 g de Carafa FG +0,001; stout com 17% de especiais FG 1,012 → 1,016, ABV 5,3 → 4,7.
+- Aplicada em 20/12/2026 pelo MCP (md5 igual ao arquivo); teste no banco: 5 ok.
+- Receitas já gravadas: exceção à regra 5 pedida pelo responsável ("atualiza as receitas antigas também"):
+  `ferramentas/brewfather/fermentabilidade-receitas.sql` aplica a mesma regra pelo nome e cor gravados (162 itens em 80
+  receitas; Special "W" = caramelo 65; "Blumenauer I" 47 SRM = especial 90) e regrava fg_calc/abv_calc_pct com o
+  calculos.js sem mudar atualizado_em; cópia em `bkp.fermentabilidade_*_20261220` e desfazer no fim do script.
+  Efeito: FG mediana +0,0012 (RIS nº 62: 1,026 → 1,035, ABV 10,4 → 9,2). SITUAÇÃO em 20/12/2026: o MCP pediu
+  confirmação e ela não chegou ao responsável; conferir se `bkp.fermentabilidade_itens_20261220` existe antes de rodar
+  de novo (ou colar o passo 2 no SQL Editor). BeerXML importado depois segue com o valor do arquivo.
+- Testada num Postgres local com o catálogo remontado (Brewtarget no commit 6d9e69d, md5 conferido, + 0009 + nomes da
+  0012). Teste `supabase/testes/0014_fermentabilidade_especiais.sql` (5 verificações). Tela: rótulo "Fermentável (%) —
+  torrado 40, lactose 0" na janela do malte e dica com as faixas nos Cadastros.
 
 ## Enzimas Prodooze em Outros ingredientes (0013, aplicada em 29/11/2026, pedido do responsável: usa o Prodooze PLUS)
 - 6 itens do catálogo (dono nulo, tipo OUTRO: o CHECK não tem "enzima" e mudá-lo pediria drop de constraint): Enzima
