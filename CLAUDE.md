@@ -1178,9 +1178,12 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   `ferramentas/brewfather/fermentabilidade-receitas.sql` aplica a mesma regra pelo nome e cor gravados (162 itens em 80
   receitas; Special "W" = caramelo 65; "Blumenauer I" 47 SRM = especial 90) e regrava fg_calc/abv_calc_pct com o
   calculos.js sem mudar atualizado_em; cópia em `bkp.fermentabilidade_*_20261220` e desfazer no fim do script.
-  Efeito: FG mediana +0,0012 (RIS nº 62: 1,026 → 1,035, ABV 10,4 → 9,2). SITUAÇÃO em 20/12/2026: o MCP pediu
-  confirmação e ela não chegou ao responsável; conferir se `bkp.fermentabilidade_itens_20261220` existe antes de rodar
-  de novo (ou colar o passo 2 no SQL Editor). BeerXML importado depois segue com o valor do arquivo.
+  Efeito: FG mediana +0,0012 (RIS nº 62: 1,026 → 1,035, ABV 10,4 → 9,2). RODADO em 20/12/2026: itens trocados (40: 38 ·
+  65: 66 · 75: 4 · 85: 5 · 90: 49), cópia em `bkp.fermentabilidade_itens_20261220` e `..._receitas_20261220`. O editor já
+  mostra a FG/ABV novas. PENDENTE: fg_calc/abv_calc_pct da LISTA dessas 80 receitas seguem antigos até cada uma ser salva
+  (regravar mantendo atualizado_em exige desligar o gatilho de data; barrado na sessão). LIÇÃO: pelo MCP, `delete`,
+  `revoke` e `alter table` pedem confirmação que não chega ao responsável: rodar dado em passos sem esses comandos.
+  BeerXML importado depois segue com o valor do arquivo.
 - Testada num Postgres local com o catálogo remontado (Brewtarget no commit 6d9e69d, md5 conferido, + 0009 + nomes da
   0012). Teste `supabase/testes/0014_fermentabilidade_especiais.sql` (5 verificações). Tela: rótulo "Fermentável (%) —
   torrado 40, lactose 0" na janela do malte e dica com as faixas nos Cadastros.
