@@ -94,7 +94,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Teste `supabase/testes/0001_rls.sql`: 18 verificações ok em 22/11/2026 (refeito após a 0002).
 
 ## Cálculos (`portal/calculos.js`, 22/11/2026, migração 0002)
-- Testes: `node --test portal/testes/*.test.mjs` (59 testes, com os do pdf.js, das faixas da roleta, do modulepreload, das imagens de abertura, do leitor de BeerXML e do tamanho do texto). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
+- Testes: `node --test portal/testes/*.test.mjs` (62 testes, com os do pdf.js, das faixas da roleta, do modulepreload, das imagens de abertura, do leitor de BeerXML e do tamanho do texto). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
   de exemplo do banco padrão dele (`portal/testes/gabarito-brewtarget.json`; a Rauchbier ficou fora: o OG gravado lá
   não confere com os próprios ingredientes). IBU pela tabela de Tinseth; ABV pela tabela do HMRC.
 - Regras: açúcar = kg × rendimento × (1 − umidade); grão/adjunto na mostura leva a eficiência; extrato, açúcar, mel,
@@ -156,7 +156,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Receita de outro usuário (pública) abre só para leitura; "Duplicar para mim" grava cópia nova, privada, sem a
   ligação com cadastro/equipamento que a pessoa não enxerga (os dados copiados vão junto).
 - Teste no navegador: `node portal/testes/navegador.cjs` (Chromium + Supabase simulado em memória + CSP do _headers;
-  509 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
+  516 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
   cartão em 1024/1280/1366/1440 px), cadastros com vírgula, busca (acento, teclado, sem filtros, recentes, 901 leveduras), ±/setas,
   arrastar e mover pelo teclado, detalhes/remover, desfazer/refazer, chegar à OG/IBU, sem cadeado, referência, barra vital x calculos.js, estados do estilo, diferença após
   mudança, barra à vista com a página rolada (1366 px e celular 390 px), tablet 1024 px, modo escuro, salvar/reabrir,
@@ -235,7 +235,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261214b.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261220a.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e ilustração do responsável no pé (ver "Arte do pé do menu"). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura
@@ -868,6 +868,24 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Fase 2: receita = lote ("criar a partir de", dados do lote na receita), ferramentas (água de mostura, priming,
   refratômetro, correção do densímetro), escalar receita.
 - Fase 3: importar/exportar BeerJSON e BeerXML (importar BeerXML ✔ 28/11/2026), estoque, química da água.
+
+## Sulfato de zinco e ácido ascórbico nos sais da água (20/12/2026, pedido do responsável; sem migração)
+- Dois sais novos no jsonb `sais` (sem CHECK no banco): `SULFATO_ZINCO` (ZnSO₄·7H₂O, nutriente da levedura) e
+  `ACIDO_ASCORBICO` (vitamina C, antioxidante). Valem nos dois layouts, mostura e lavagem, no PDF e na importação BeerXML
+  ("zinc sulfate", "ascorbic acid", "vitamin C" com uso Mash/Sparge; noutro uso ficam em Outros).
+- `calculos.js`: zinco = 227,4 ppm por g/L, FORA dos 6 íons (`perfilAgua` devolve `zinco_ppm`; o SO₄ dele entra no
+  sulfato); `leituraZinco` (BAIXO < 0,1 · IDEAL 0,1–0,3 · ACEITAVEL até 0,5 · ALTO). Ascórbico = sem íons; na MOSTURA é
+  ácido fraco no pH (`phMostura({ ascorbico_g })`, pKa 4,17, `meqAscorbicoPorG`: ~5,4 mEq/g no pH 5,4 ≈ 0,47 mL de lático
+  88%); o "+ N mL de lático" já desconta. Na lavagem não mexe em nada.
+- Medida por sal (`MEDIDA_SAL`/`medidaSal`/`faixaSal` no faixas.js): zinco com 3 casas, ± de 0,005 g, roleta de 0,002 g
+  até 0,1 g, partida = 0,2 ppm na água TOTAL; ascórbico com 2 casas, ± 0,05 g, partida = 20 mg/L na água onde vai; os
+  outros sais como antes (1 casa, 0,5 g). Trocar o sal no seletor refaz o campo (Completo redesenha a tabela; Clean, o
+  campo da janela). Nomes em `O.NOME_SAL`, uso na lista do "+" em `O.USO_SAL`.
+- Tela: ficha do zinco "+0,35 Zn ppm" e mg/L; janela com "na água toda 0,20 ppm de zinco: ideal (faixa 0,1–0,3)";
+  Concentração final e perfil completo com a linha do zinco (só quando há); ascórbico em gota "antioxidante · pH −0,01".
+  PDF: gramas com as casas do sal e "Zinco na água toda". Doses usuais na ajuda (ⓘ dos sais): referência, conferir.
+- Testes: calculos (zinco, ascórbico no pH), faixas, beerxml e navegador ("clean água: sulfato de zinco...", "...ácido
+  ascórbico..."; capturas `p7k4-clean-agua-zinco`, `p7k5-clean-agua-zinco-ascorbico`).
 
 ## Coluna "Total" no perfil da água (24/11/2026, pedido do responsável; só texto)
 - A coluna "Panela" da tabela do perfil (tela e PDF) passou a se chamar "Total" (as duas águas juntas com todos os

@@ -1,11 +1,12 @@
 // relatorio.js — relatório da receita em PDF: monta as páginas (A4), mostra no visualizador próprio (janela) e
 // exporta o arquivo para a folha de compartilhamento do celular. O visualizador desenha em SVG os mesmos itens que o
 // pdf.js escreve no arquivo: o que aparece na tela é o que vai no PDF.
-import { el, svg, numeroBR, avisar } from "./ui.js?v=20261214b";
-import { A4, gerarPdf, limparTexto, larguraTexto, quebrarTexto, encurtarTexto } from "./pdf.js?v=20261214b";
-import { IONS, corHexDeSrm, platoDeSg, etapaSal, leituraSulfatoCloreto, TEMPERATURA_WHIRLPOOL_PADRAO_C, inoculacaoDaReceita } from "./calculos.js?v=20261214b";
-import * as O from "./opcoes.js?v=20261214b";
-import { icone } from "./icones.js?v=20261214b";
+import { el, svg, numeroBR, avisar } from "./ui.js?v=20261220a";
+import { A4, gerarPdf, limparTexto, larguraTexto, quebrarTexto, encurtarTexto } from "./pdf.js?v=20261220a";
+import { IONS, corHexDeSrm, platoDeSg, etapaSal, leituraSulfatoCloreto, leituraZinco, TEMPERATURA_WHIRLPOOL_PADRAO_C, inoculacaoDaReceita } from "./calculos.js?v=20261220a";
+import { medidaSal } from "./faixas.js?v=20261220a";
+import * as O from "./opcoes.js?v=20261220a";
+import { icone } from "./icones.js?v=20261220a";
 
 // Documento sempre claro (é para imprimir e mandar), nas cores do tema Clássico.
 const COR = { tinta: "#1a130d", suave: "#4d4237", cobre: "#a14f17", linha: "#ddd1bf", painel: "#f3ece0", branco: "#ffffff" };
@@ -299,7 +300,7 @@ export function montarRelatorio(r, res, { estilo = null, equipamento = null, ago
     if (sais.length || acidos.length) {
       const gramas = (sal, etapa) => {
         const g = sais.filter((x) => x.sal === sal && etapaSal(x) === etapa).reduce((s, x) => s + Number(x.gramas), 0);
-        return g > 0 ? n(g, 1) : "—";
+        return g > 0 ? n(g, medidaSal(sal).casas) : "—";
       };
       d.tabela([{ rot: "SAIS E ÁCIDOS", l: 275 }, { rot: "NA MOSTURA", l: 120, alinh: "fim" }, { rot: "NA LAVAGEM", l: 120, alinh: "fim" }], [
         ...[...new Set(sais.map((x) => x.sal))].map((sal) => [O.rotulo(O.SAL_AGUA, sal), gramas(sal, "MOSTURA") === "—" ? "—" : `${gramas(sal, "MOSTURA")} g`, gramas(sal, "LAVAGEM") === "—" ? "—" : `${gramas(sal, "LAVAGEM")} g`]),
@@ -321,6 +322,7 @@ export function montarRelatorio(r, res, { estilo = null, equipamento = null, ago
         ["Sulfato/cloreto no total", so4cl(a.panela)],
         ["Alcalinidade residual da mostura", comUnidade(a.mostura.alcalinidade_residual, 0, "ppm")],
         ["Alcalinidade residual da lavagem", comUnidade(a.lavagem.alcalinidade_residual, 0, "ppm")],
+        a.panela.zinco_ppm > 0 ? ["Zinco na água toda", `${n(a.panela.zinco_ppm, 2)} ppm (${O.LEITURA_ZINCO[leituraZinco(a.panela.zinco_ppm)]}; ideal 0,1 a 0,3)`] : null,
       ]);
     }
   }

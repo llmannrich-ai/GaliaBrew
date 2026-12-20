@@ -346,7 +346,7 @@ const erros = [];
     "formulário do malte mostra a fonte dos dados e o link da ficha");
   await pagina.click('dialog button:has-text("Fechar")');
   const fontes = await pagina.evaluate(async () => {
-    const m = await import("./fontes.js?v=20261214b");
+    const m = await import("./fontes.js?v=20261220a");
     return [
       { extras: { fonte: "beer-analytics.com, CC BY-SA 4.0 (via Brewtarget)" } },
       { extras: { fonte: "fontes públicas (via Brewtarget)" } },
@@ -630,7 +630,7 @@ const erros = [];
 
   // Confere o painel com o calculos.js
   const esperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261214b");
+    const m = await import("./calculos.js?v=20261220a");
     return m.calcularReceita({
       volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3, perda_tina_l: 0,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }],
@@ -703,7 +703,7 @@ const erros = [];
   const textoPainel = await pagina.textContent(".painel-lote");
   const textoAgua = await pagina.textContent("section:has(h3:text('Água'))");
   const esperadoAgua = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261214b");
+    const m = await import("./calculos.js?v=20261220a");
     const litros = (rot) => Number(document.querySelector(".painel-lote").textContent.match(new RegExp(rot + "[^0-9]*?([0-9]+,[0-9]) L"))[1].replace(",", "."));
     const o = { sulfato_ppm: 10, cloreto_ppm: 15 };
     const mostura = m.perfilAgua({ origem: o, sais: [{ sal: "GESSO", gramas: 6 }], litros: litros("Água da mostura") }).ions;
@@ -725,7 +725,7 @@ const erros = [];
   await qtd.fill("5,3");
   await pagina.waitForSelector('.vital [data-metrica="og"] .vital-delta.visivel');
   const esperado53 = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261214b");
+    const m = await import("./calculos.js?v=20261220a");
     const f = (kg) => m.calcularReceita({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" }] }).og;
     return Number(f(5.3).toFixed(3)) - Number(f(4.8).toFixed(3));
@@ -835,7 +835,7 @@ const erros = [];
   await pagina.click('dialog.alvo button:has-text("Aplicar")');
   const kgOG = Number((await qtd.inputValue()).replace(",", "."));
   const kgEsperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261214b");
+    const m = await import("./calculos.js?v=20261220a");
     return m.ajustarParaOG({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }] }, 1.047).quantidades[0];
   });
@@ -2878,7 +2878,8 @@ const erros = [];
   await tocar('.agua-bloco.lavagem button.adicionar');
   await cel.waitForSelector("dialog.agua-escolha[open]");
   const opcoesLavagem = await cel.$$eval("dialog.agua-escolha button.agua-opcao strong", (ns) => ns.map((n) => n.textContent));
-  verificar(opcoesLavagem.length === 6 && !opcoesLavagem.some((x) => /Ácido/.test(x)), `clean água: + da lavagem oferece só os 6 sais (${opcoesLavagem.join(", ")})`);
+  verificar(opcoesLavagem.length === 8 && !opcoesLavagem.some((x) => /Ácido (lático|fosfórico)/.test(x)) && opcoesLavagem.includes("Sulfato de zinco") && opcoesLavagem.includes("Ácido ascórbico (vitamina C)"),
+    `clean água: + da lavagem oferece só os 8 sais (com zinco e ascórbico, sem os ácidos líquidos) (${opcoesLavagem.join(", ")})`);
   await cel.screenshot({ path: `${SAIDA}/p7k-clean-agua-adicionar.png` });
   await tocar("dialog.agua-escolha button.agua-opcao:has-text('Sal amargo')");
   await cel.waitForSelector("dialog.agua-item-janela[open] .roleta");
@@ -2897,7 +2898,7 @@ const erros = [];
   // "+" da mostura: sais e ácidos; o ácido entra na mostura com o efeito no pH.
   await tocar('.agua-bloco.mostura button.adicionar');
   await cel.waitForSelector("dialog.agua-escolha[open]");
-  verificar(await cel.locator("dialog.agua-escolha button.agua-opcao").count() === 9, "clean água: + da mostura oferece os 6 sais e os 3 ácidos");
+  verificar(await cel.locator("dialog.agua-escolha button.agua-opcao").count() === 11, "clean água: + da mostura oferece os 8 sais e os 3 ácidos");
   await tocar("dialog.agua-escolha button.agua-opcao:has-text('Ácido lático 88%')");
   await cel.waitForSelector(".roleta");
   await cel.waitForTimeout(350);
@@ -2917,6 +2918,46 @@ const erros = [];
   await tocar(".barra-app .app-desfazer");
   await cel.waitForTimeout(250);
   verificar((await aguaClean()).lavagem.length === 2, "clean água: ↶ volta o sal removido");
+  // Sulfato de zinco e ácido ascórbico (20/12/2026): zinco em milésimos de grama, com o Zn em ppm na ficha e na
+  // concentração final; ascórbico como antioxidante que baixa um pouco o pH da mostura.
+  const antesZn = await aguaClean();
+  await tocar('.agua-bloco.mostura button.adicionar');
+  await cel.waitForSelector("dialog.agua-escolha[open]");
+  const usoZn = await cel.textContent("dialog.agua-escolha button.agua-opcao:has-text('Sulfato de zinco') span");
+  await tocar("dialog.agua-escolha button.agua-opcao:has-text('Sulfato de zinco')");
+  await cel.waitForSelector("dialog.agua-item-janela[open] .roleta");
+  await cel.waitForTimeout(350);
+  const rolZn = await cel.textContent(".roleta-valor");
+  await tocar(".roleta-ok");
+  await cel.waitForSelector(".roleta", { state: "detached" });
+  const efeitoZn = await cel.textContent("dialog.agua-item-janela .agua-efeito");
+  await cel.screenshot({ path: `${SAIDA}/p7k4-clean-agua-zinco.png` });
+  await tocar("dialog.agua-item-janela .item-pronto");
+  await cel.waitForSelector("dialog.agua-item-janela", { state: "detached" });
+  const comZn = await aguaClean();
+  const zn = comZn.mostura.find((x) => x.nome === "Sulfato de zinco");
+  verificar(/nutriente/.test(usoZn) && /^0,0\d\d/.test(rolZn) && zn && /^0,0\d\d$/.test(zn.qtd) && /^\+0,\d\d Zn ppm$/.test(zn.sub) && /mg\/L$/.test(zn.extra)
+    && /Zn ppm .*na água toda 0,\d\d ppm de zinco: ideal \(faixa/.test(efeitoZn) && /Zinco 0,\d\d ppm ideal/.test(comZn.indices) && comZn.ph === antesZn.ph,
+    `clean água: sulfato de zinco em milésimos de grama, Zn em ppm na ficha, na janela e na concentração final, sem mexer no pH (${JSON.stringify({ usoZn, rolZn, zn, efeitoZn, indices: comZn.indices })})`);
+  await tocar('.agua-bloco.mostura button.adicionar');
+  await cel.waitForSelector("dialog.agua-escolha[open]");
+  await tocar("dialog.agua-escolha button.agua-opcao:has-text('Ácido ascórbico')");
+  await cel.waitForSelector("dialog.agua-item-janela[open] .roleta");
+  await cel.waitForTimeout(350);
+  const rolAsc = await cel.textContent(".roleta-valor");
+  await tocar(".roleta-ok");
+  await cel.waitForSelector(".roleta", { state: "detached" });
+  await tocar("dialog.agua-item-janela .item-pronto");
+  await cel.waitForSelector("dialog.agua-item-janela", { state: "detached" });
+  const comAsc = await aguaClean();
+  const asc = comAsc.mostura.find((x) => x.nome === "Ácido ascórbico");
+  verificar(/^0,\d\d/.test(rolAsc) && asc && /^0,\d\d$/.test(asc.qtd) && /^antioxidante · pH [−-]0,\d\d$/.test(asc.sub) && comAsc.ph !== comZn.ph
+    && await cel.locator(".agua-bloco.mostura li.ing.ficha.acido:has-text('Ácido ascórbico')").count() === 1,
+    `clean água: ácido ascórbico na mostura como antioxidante, com o efeito no pH (gota) (${JSON.stringify({ rolAsc, asc, ph: [comZn.ph, comAsc.ph] })})`);
+  await cel.locator('.editor-corpo > [data-secao="agua"] .agua-bloco.mostura').evaluate((n) => n.scrollIntoView({ block: "start" }));
+  await cel.evaluate(() => window.scrollBy(0, -60));
+  await cel.waitForTimeout(200);
+  await cel.screenshot({ path: `${SAIDA}/p7k5-clean-agua-zinco-ascorbico.png` });
   // 320 px: tabela do total cabe, nada passa da borda.
   await cel.setViewportSize({ width: 320, height: 640 });
   await cel.waitForTimeout(250);

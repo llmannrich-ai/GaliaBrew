@@ -7,7 +7,7 @@ import {
   lovibondDeSrm, srmDeLovibond, calcularReceita, compararComEstilo, corHexDeSrm, corHexDeMalte, reguaDoEstilo, ajustarParaOG, ajustarParaIBU, lupulosAjustaveis, fatorIsomerizacao, acucarDeSg, sgDeAcucar,
   temperaturaAguaMostura, co2Residual, primingGramas,
   sgDeBrix, refratometro, corrigirDensimetro,
-  SAIS, perfilAgua, leituraSulfatoCloreto, etapaSal, separarSaisAntigos,
+  SAIS, perfilAgua, leituraSulfatoCloreto, etapaSal, separarSaisAntigos, leituraZinco, meqAscorbicoPorG,
   phMostura, classificarMalte, ACIDOS, encaixeEstilo,
 } from "../calculos.js";
 
@@ -463,6 +463,34 @@ test("Água: sais em ppm, diluição, sulfato/cloreto e alcalinidade residual", 
   assert.deepEqual(antigos, [{ sal: "GESSO", gramas: 3, etapa: "MOSTURA" }, { sal: "GESSO", gramas: 3, etapa: "LAVAGEM" }, { sal: "CLORETO_SODIO", gramas: 1, etapa: "LAVAGEM" }]);
   assert.deepEqual(separarSaisAntigos([{ sal: "GESSO", gramas: 5 }], { aguaMostura: 20, aguaTotal: 20 }), [{ sal: "GESSO", gramas: 5, etapa: "MOSTURA" }], "sem lavagem: tudo na mostura");
   assert.equal(calcularReceita({ volume_lote_l: 20 }).agua, null, "sem água nem sais não calcula");
+});
+
+test("Água: sulfato de zinco (zinco em ppm fora dos 6 íons) e ácido ascórbico (sem íons, baixa o pH da mostura)", () => {
+  // ZnSO₄·7H₂O (287,56 g/mol): 1 g/L = 227,4 ppm de Zn e 334,1 ppm de SO₄.
+  perto(SAIS.SULFATO_ZINCO.zinco_ppm, 227.4, 0.1); perto(SAIS.SULFATO_ZINCO.sulfato_ppm, 334.1, 0.1);
+  const z = perfilAgua({ sais: [{ sal: "SULFATO_ZINCO", gramas: 0.03 }], litros: 30 });
+  perto(z.zinco_ppm, 0.2274, 0.001); perto(z.ions.sulfato_ppm, 0.334, 0.001);
+  assert.equal(z.ions.zinco_ppm, undefined, "zinco não entra na lista dos 6 íons");
+  assert.equal(perfilAgua({ litros: 30 }).zinco_ppm, 0);
+  assert.equal(leituraZinco(0), null); assert.equal(leituraZinco(0.05), "BAIXO"); assert.equal(leituraZinco(0.2), "IDEAL");
+  assert.equal(leituraZinco(0.4), "ACEITAVEL"); assert.equal(leituraZinco(0.8), "ALTO");
+  // Ascórbico: nenhum íon; ácido fraco (pKa 4,17): 1 g ≈ 5,4 mEq no pH 5,4 (≈ 0,47 mL de lático 88%).
+  const a = perfilAgua({ sais: [{ sal: "ACIDO_ASCORBICO", gramas: 2 }], litros: 20 });
+  assert.deepEqual(Object.values(a.ions), [0, 0, 0, 0, 0, 0]);
+  perto(meqAscorbicoPorG(5.4), 5.38, 0.02);
+  const base = { volume_lote_l: 20, perda_panela_l: 1, evaporacao_l_h: 3, eficiencia_pct: 72, fervura_min: 60, relacao_agua_grao_l_kg: 3,
+    fermentaveis: [{ nome: "Pilsner", tipo: "GRAO", rendimento_pct: 80, quantidade_kg: 5, etapa: "MOSTURA", cor_srm: 2 }] };
+  const sem = calcularReceita(base).ph_mostura.ph;
+  const com = calcularReceita({ ...base, sais: [{ sal: "ACIDO_ASCORBICO", gramas: 2, etapa: "MOSTURA" }] });
+  assert.ok(com.ph_mostura.ph < sem - 0.02 && com.ph_mostura.ph > sem - 0.2, `2 g de ascórbico baixam pouco o pH (${sem} → ${com.ph_mostura.ph})`);
+  perto(calcularReceita({ ...base, sais: [{ sal: "ACIDO_ASCORBICO", gramas: 2, etapa: "LAVAGEM" }] }).ph_mostura.ph, sem, 1e-9, "na lavagem não mexe no pH");
+  // Ácido que falta para 5,4 já desconta o ascórbico.
+  assert.ok(com.ph_mostura.latico_88_ml < calcularReceita(base).ph_mostura.latico_88_ml);
+  // Zinco na receita: na água toda (panela) e na água onde foi posto.
+  const rz = calcularReceita({ ...base, sais: [{ sal: "SULFATO_ZINCO", gramas: 0.03, etapa: "MOSTURA" }] });
+  perto(rz.agua.panela.zinco_ppm, (227.36 * 0.03) / rz.volumes.agua_total_l, 1e-3);
+  perto(rz.agua.mostura.zinco_ppm, (227.36 * 0.03) / rz.volumes.agua_mostura_l, 1e-3);
+  assert.equal(rz.agua.lavagem.zinco_ppm, 0);
 });
 
 test("pH da mostura: estimativa calibrada por regras práticas", () => {

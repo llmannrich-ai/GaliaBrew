@@ -1,7 +1,7 @@
 // Testes das faixas da roleta (portal/faixas.js): valores das rodas, valor atual fora da grade, presets.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { valoresDaFaixa, rodasDaFaixa, valorDasRodas, valorInicial, indicesDoValor, FAIXAS, FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro } from "../faixas.js";
+import { valoresDaFaixa, rodasDaFaixa, valorDasRodas, valorInicial, indicesDoValor, FAIXAS, FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro, medidaSal, faixaSal } from "../faixas.js";
 
 const fmt = (v, c) => v.toFixed(c).replace(".", ",");
 
@@ -106,4 +106,16 @@ test("presetOutro: dose do catálogo por kg da mostura ou por hL do lote (enzima
   assert.equal(presetOutro(null, r), null);
   assert.equal(presetOutro({ por: "KG_MOSTURA", min: 0.1, max: 0.5 }, { fermentaveis: [] }), null);
   assert.equal(presetOutro({ por: "XX", min: 1, max: 2 }, r), null);
+});
+
+test("sais da água: zinco em milésimos de grama, ascórbico em centésimos, os outros como antes", () => {
+  assert.deepEqual([medidaSal("GESSO").casas, medidaSal("GESSO").passo, faixaSal("GESSO")], [1, 0.5, null]);
+  const z = medidaSal("SULFATO_ZINCO");
+  assert.deepEqual([z.casas, z.passo], [3, 0.005]);
+  // 0,2 ppm de zinco em 30 L de água toda ≈ 0,026 g → roda de 0,002 em 0,002 → 0,026.
+  assert.equal(faixaSal("SULFATO_ZINCO", { litrosAgua: 15, litrosTotal: 30 }).inicial, 0.026);
+  assert.ok(valoresDaFaixa(faixaSal("SULFATO_ZINCO")).includes(0.026));
+  // Ascórbico: 20 mg/L na água onde vai: 15 L → 0,3 g.
+  assert.equal(faixaSal("ACIDO_ASCORBICO", { litrosAgua: 15, litrosTotal: 30 }).inicial, 0.3);
+  assert.ok(faixaSal("ACIDO_ASCORBICO").inicial > 0, "sem litros abre no menor passo, não em zero");
 });
