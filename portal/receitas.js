@@ -1,21 +1,22 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261220d";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220d";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro, medidaSal, faixaSal } from "./faixas.js?v=20261220d";
-import { sb, sessao, preferencias, salvarPreferencias } from "./estado.js?v=20261220d";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacaoDaReceita, SAIS, leituraSulfatoCloreto, leituraZinco, perfilAgua, etapaSal, separarSaisAntigos, SOLUCAO_ZINCO_PADRAO, concentracaoSolucao, mlDaSolucao, gramasDaSolucao } from "./calculos.js?v=20261220d";
-import { abrirBusca } from "./busca.js?v=20261220d";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261220d";
-import { catalogoDoEditor, TABELAS_EDITOR, amostraCor } from "./cadastros.js?v=20261220d";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261220d";
-import * as O from "./opcoes.js?v=20261220d";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261220d";
-import { icone } from "./icones.js?v=20261220d";
-import { abrirMenu } from "./menu.js?v=20261220d";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261220d";
-import { abrirRelatorio } from "./relatorio.js?v=20261220d";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261220d";
-import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261220d";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261220e";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220e";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro, medidaSal, faixaSal } from "./faixas.js?v=20261220e";
+import { sb, sessao, preferencias, salvarPreferencias } from "./estado.js?v=20261220e";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacaoDaReceita, SAIS, leituraSulfatoCloreto, leituraZinco, perfilAgua, etapaSal, separarSaisAntigos, SOLUCAO_ZINCO_PADRAO, concentracaoSolucao, mlDaSolucao, gramasDaSolucao } from "./calculos.js?v=20261220e";
+import { abrirBusca } from "./busca.js?v=20261220e";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261220e";
+import { carregarCatalogoEditor, catalogoDoEditor, amostraCor } from "./cadastros.js?v=20261220e";
+import { secaoDensidades } from "./densidades.js?v=20261220e";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261220e";
+import * as O from "./opcoes.js?v=20261220e";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261220e";
+import { icone } from "./icones.js?v=20261220e";
+import { abrirMenu } from "./menu.js?v=20261220e";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261220e";
+import { abrirRelatorio } from "./relatorio.js?v=20261220e";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261220e";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261220e";
 
 // sujo = há alteração não salva; salvar = a gravação do editor aberto (null fora dele ou na só leitura).
 const editor = { sujo: false, salvar: null };
@@ -216,8 +217,7 @@ export async function telaEditor(conteudo, id, origemId) {
   const nova = !id || id === "nova";
   const buscar = nova ? origemId : id;
   const [cat, rec] = await Promise.all([
-    Promise.all(TABELAS_EDITOR.map((t) => catalogoDoEditor(t)))
-      .then(([estilos, equipamentos, fermentaveis, lupulos, leveduras, outros, aguas]) => ({ estilos, equipamentos, fermentaveis, lupulos, leveduras, outros, aguas })),
+    carregarCatalogoEditor(),
     buscar ? carregarReceita(buscar) : Promise.resolve(null),
   ]);
   if (buscar && !rec) {
@@ -338,8 +338,7 @@ function escolherImportacao(lista, nomeArquivo, existentes, recarregar) {
 /** #/receita/importar: a receita lida do arquivo, como receita nova ainda não salva. */
 async function telaImportada(conteudo) {
   if (!importacao) { location.hash = "#/receitas"; return; }
-  const cat = await Promise.all(TABELAS_EDITOR.map((t) => catalogoDoEditor(t)))
-    .then(([estilos, equipamentos, fermentaveis, lupulos, leveduras, outros, aguas]) => ({ estilos, equipamentos, fermentaveis, lupulos, leveduras, outros, aguas }));
+  const cat = await carregarCatalogoEditor();
   const imp = importacao;
   importacao = null;              // voltar a esta rota depois de salvar não importa de novo
   const r = receitaImportada(imp.receita, cat.estilos);
@@ -2557,6 +2556,10 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
     el("div", { class: "titulo-linha" }, tituloSecao("brassagem", "Brassagem (lote)", " ", loteExtra), bLote),
     loteResumo, loteMedido);
 
+  // Densidades aferidas (20/12/2026): leituras de OG/FG em cada instrumento; o resultado vira a OG/FG medida do lote.
+  const densidades = secaoDensidades({ r, cat, leitura, mudou, acao, tituloSecao, aoRecalcular,
+    aoMudarMedido: () => { desenharLoteResumo(); atualizarLote(calcularReceita(r)); } });
+
   // Parâmetros: os 3 números principais à vista (tocar = roleta no celular); "Todos" abre a janela com o resto.
   const lote = el("section", { class: "cartao parametros", dataset: { secao: "parametros" } },
     el("div", { class: "titulo-linha" }, tituloSecao("parametros", "Parâmetros", " ", equipResumo), bParametros),
@@ -2589,8 +2592,8 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
   const corpo = el("div", { class: "editor" },
     el("div", { class: "editor-corpo" },
       ...(resumos
-        ? [inicio, lote, fermentaveis, lupulos, leveduras, mostura, fermentacao, resumos.agua, outros, brassagem, resumos.notas]
-        : [inicio, lote, fermentaveis, lupulos, leveduras, agua, outros, mostura, fermentacao, brassagem, geral, notas])),
+        ? [inicio, lote, fermentaveis, lupulos, leveduras, mostura, fermentacao, resumos.agua, outros, brassagem, densidades, resumos.notas]
+        : [inicio, lote, fermentaveis, lupulos, leveduras, agua, outros, mostura, fermentacao, brassagem, densidades, geral, notas])),
     ficha ? null : painel);
   // Mudar de campo fecha o passo do histórico (cada campo editado = um passo).
   for (const n of [topo, corpo]) {

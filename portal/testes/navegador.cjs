@@ -38,6 +38,7 @@ const db = {
     extras: { fonte: "Descrição e dose do fabricante publicadas por lojas brasileiras", produtor: "Prodooze", etapa: "MOSTURA", unidade: "G", dose: { por: "KG_MOSTURA", min: 0.1, max: 0.5 } } }],
   aguas: [{ id: "ag-tor", dono: USUARIO.id, nome: "Torneira teste", calcio_ppm: 20, magnesio_ppm: 4, sodio_ppm: 10, sulfato_ppm: 10, cloreto_ppm: 15, bicarbonato_ppm: 60 }, { id: "ag-alvo", dono: null, nome: "Alvo IPA", calcio_ppm: 110, magnesio_ppm: 10, sodio_ppm: 10, sulfato_ppm: 255, cloreto_ppm: 50, bicarbonato_ppm: 0 }, { id: "ag-paris", dono: null, nome: "Torneira — Paris (2026)", calcio_ppm: 90, magnesio_ppm: 6, sodio_ppm: 10, sulfato_ppm: 30, cloreto_ppm: 20, bicarbonato_ppm: 250 }], equipamentos: [], receitas: [],
   receita_fermentaveis: [], receita_lupulos: [], receita_leveduras: [], receita_outros: [], receita_mostura_passos: [], receita_fermentacao_passos: [],
+  instrumentos: [],   // 0015: instrumentos de medição (particulares)
 };
 // Catálogo grande de leveduras (como o real: ~900) para medir a busca.
 db.leveduras = Array.from({ length: 900 }, (_, i) => ({
@@ -346,7 +347,7 @@ const erros = [];
     "formulário do malte mostra a fonte dos dados e o link da ficha");
   await pagina.click('dialog button:has-text("Fechar")');
   const fontes = await pagina.evaluate(async () => {
-    const m = await import("./fontes.js?v=20261220d");
+    const m = await import("./fontes.js?v=20261220e");
     return [
       { extras: { fonte: "beer-analytics.com, CC BY-SA 4.0 (via Brewtarget)" } },
       { extras: { fonte: "fontes públicas (via Brewtarget)" } },
@@ -630,7 +631,7 @@ const erros = [];
 
   // Confere o painel com o calculos.js
   const esperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261220d");
+    const m = await import("./calculos.js?v=20261220e");
     return m.calcularReceita({
       volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3, perda_tina_l: 0,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }],
@@ -703,7 +704,7 @@ const erros = [];
   const textoPainel = await pagina.textContent(".painel-lote");
   const textoAgua = await pagina.textContent("section:has(h3:text('Água'))");
   const esperadoAgua = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261220d");
+    const m = await import("./calculos.js?v=20261220e");
     const litros = (rot) => Number(document.querySelector(".painel-lote").textContent.match(new RegExp(rot + "[^0-9]*?([0-9]+,[0-9]) L"))[1].replace(",", "."));
     const o = { sulfato_ppm: 10, cloreto_ppm: 15 };
     const mostura = m.perfilAgua({ origem: o, sais: [{ sal: "GESSO", gramas: 6 }], litros: litros("Água da mostura") }).ions;
@@ -725,7 +726,7 @@ const erros = [];
   await qtd.fill("5,3");
   await pagina.waitForSelector('.vital [data-metrica="og"] .vital-delta.visivel');
   const esperado53 = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261220d");
+    const m = await import("./calculos.js?v=20261220e");
     const f = (kg) => m.calcularReceita({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" }] }).og;
     return Number(f(5.3).toFixed(3)) - Number(f(4.8).toFixed(3));
@@ -835,7 +836,7 @@ const erros = [];
   await pagina.click('dialog.alvo button:has-text("Aplicar")');
   const kgOG = Number((await qtd.inputValue()).replace(",", "."));
   const kgEsperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261220d");
+    const m = await import("./calculos.js?v=20261220e");
     return m.ajustarParaOG({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }] }, 1.047).quantidades[0];
   });
@@ -1051,7 +1052,7 @@ const erros = [];
       borda: cs.borderTopWidth, alinhado: r.top < t.bottom && r.bottom > t.top, toque: r.width >= 44 && r.height >= 44 };
   }));
   const mais390 = await botoesMais();
-  verificar(mais390.length === 6 && mais390.every((b) => b.texto === "+" && b.rotulo?.startsWith("Adicionar") && b.borda === "0px" && b.alinhado && b.toque),
+  verificar(mais390.length === 7 && mais390.every((b) => b.texto === "+" && b.rotulo?.startsWith("Adicionar") && b.borda === "0px" && b.alinhado && b.toque),
     `celular 390 px: "+" sem borda ao lado do título em todas as seções (${JSON.stringify(mais390.filter((b) => !(b.alinhado && b.toque && b.borda === "0px")))})`);
   await pagina.evaluate(() => document.querySelector('[data-secao="lupulos"]').scrollIntoView());
   await pagina.screenshot({ path: `${SAIDA}/p5e-celular-lupulos.png` });
@@ -3358,6 +3359,153 @@ const erros = [];
     await cel.evaluate((l) => window.GaliaTema.aplicarLayout(l), layoutAntes);
     cel.off("dialog", aceitarFonte);
     await pararSaidaFonte();
+  }
+
+  // Densidades aferidas (0015): leituras de OG/FG por instrumento, corrigidas e juntas num resultado (celular, Clean).
+  {
+    const agora = new Date().toISOString();
+    const base = { dono: USUARIO.id, compensa_temperatura: false, leitura_agua: null, fator_brix: null, temp_calibracao_c: null, ativo: true, notas: null, extras: {}, criado_em: agora, atualizado_em: agora };
+    db.instrumentos.push(
+      { ...base, id: "ins-vidro", nome: "Densímetro de vidro", tipo: "DENSIMETRO", escala: "SG", temp_calibracao_c: 20, leitura_agua: 1.002 },
+      { ...base, id: "ins-refr", nome: "Refratômetro ATC", tipo: "REFRATOMETRO", escala: "BRIX", fator_brix: 1.04 });
+    await cel.setViewportSize({ width: 390, height: 844 });
+    await cel.evaluate(() => { window.GaliaTema.aplicar("pilsen"); window.GaliaTema.aplicarLayout("clean"); location.hash = "#/receitas"; });
+    await cel.reload();                       // o catálogo do editor fica em memória: recarregar para ler os instrumentos
+    await cel.waitForSelector(".receita-cartao >> text=Pils da Galia");
+    await tocar(".receita-cartao >> text=Pils da Galia");
+    await cel.waitForSelector('section[data-secao="densidades"]');
+    const sec = 'section[data-secao="densidades"]';
+    const idDens = (await cel.evaluate(() => location.hash)).split("/").pop();
+    verificar(await cel.isVisible(`${sec} .dens-vazio`) && await cel.locator(`${sec} button.dens-abrir`).count() === 0,
+      "densidades: seção na receita, vazia, com a explicação de como lançar");
+    const ordemSec = await cel.evaluate(() => [...document.querySelectorAll(".editor-corpo > .cartao")].map((n) => n.dataset.secao));
+    verificar(ordemSec.indexOf("densidades") === ordemSec.indexOf("brassagem") + 1, `densidades: logo depois da Brassagem (${ordemSec.join(", ")})`);
+    const jan = "dialog.dens-janela[open]";
+    const lancar = async (valor) => {
+      await tocar(`${sec} button.adicionar`);
+      await cel.waitForSelector(jan);
+      await cel.waitForSelector(".roleta");
+      await cel.waitForTimeout(250);
+      const info = await cel.evaluate((j) => ({
+        momento: document.querySelector(`${j} .dens-momentos [aria-checked="true"]`)?.textContent,
+        inst: document.querySelector(`${j} select[aria-label="Instrumento"]`)?.selectedOptions[0]?.textContent,
+        popover: !!document.querySelector(".roleta:popover-open"),
+      }), jan);
+      await tocar(".roleta-digitar");
+      await cel.fill(`${jan} input.dens-leitura-campo`, valor);
+      await cel.waitForTimeout(150);
+      info.conta = (await cel.textContent(`${jan} .dens-conta`)).replace(/\s+/g, " ");
+      return info;
+    };
+    const l1 = await lancar("1052");
+    verificar(l1.momento === "OG" && l1.inst === "Densímetro de vidro" && l1.popover,
+      `densidades: + abre a janela na OG com o 1º instrumento e a roleta por cima (${JSON.stringify(l1)})`);
+    verificar(l1.conta.includes("1,0500") && /zero/i.test(l1.conta),
+      `densidades: a conta ao vivo desconta o zero do densímetro (1,052 − 0,002 = 1,050: ${l1.conta})`);
+    await cel.screenshot({ path: `${SAIDA}/p7p2-clean-densidades-janela-390.png` });
+    await tocar(`${jan} .item-pronto`);
+    await cel.waitForTimeout(150);
+    const l2 = await lancar("12,9");
+    verificar(l2.momento === "OG" && l2.inst === "Refratômetro ATC" && l2.conta.includes("÷ 1,040"),
+      `densidades: o + seguinte repete a OG no próximo instrumento e o refratômetro usa o fator (${JSON.stringify(l2)})`);
+    await tocar(`${jan} .item-pronto`);
+    await cel.waitForTimeout(150);
+    const l3 = await lancar("1014");
+    verificar(l3.momento === "FG" && l3.inst === "Densímetro de vidro", `densidades: com a OG lida em todos, o + passa para a FG (${JSON.stringify(l3)})`);
+    await tocar(`${jan} .item-pronto`);
+    await cel.waitForTimeout(150);
+    const l4 = await lancar("6,4");
+    verificar(l4.momento === "FG" && /álcool|Terrill/i.test(l4.conta), `densidades: FG do refratômetro corrigida pelo álcool com a OG dele (${l4.conta})`);
+    await tocar(`${jan} .item-pronto`);
+    await cel.waitForTimeout(200);
+    const estado = await cel.evaluate((s) => {
+      const q = (x) => document.querySelector(`${s} ${x}`);
+      return {
+        n: document.querySelectorAll(`${s} button.dens-abrir`).length,
+        resumo: q(".dens-resumo")?.textContent.replace(/\s+/g, " "),
+        reguas: document.querySelectorAll(`${s} figure.dens-regua`).length,
+        total: q(".total-secao")?.textContent,
+        vazio: !!q(".dens-vazio")?.checkVisibility(),
+      };
+    }, sec);
+    verificar(estado.n === 4 && estado.reguas === 2 && /4 leituras/.test(estado.total) && !estado.vazio && /1,050/.test(estado.resumo) && /ABV/.test(estado.resumo),
+      `densidades: 4 leituras na lista, régua da OG e da FG e o resultado no topo (${JSON.stringify(estado)})`);
+    await conferirLateral("390 px, densidades (Clean)");
+    await cel.locator(sec).evaluate((n) => n.scrollIntoView({ block: "start" }));
+    await cel.waitForTimeout(150);
+    await cel.screenshot({ path: `${SAIDA}/p7p-clean-densidades-390.png` });
+    // Uma leitura fora: o 3º instrumento genérico lê 1,060 na OG e é marcado (3+ leituras, > 2 pontos da mediana).
+    await tocar(`${sec} button.adicionar`);
+    await cel.waitForSelector(jan);
+    await cel.waitForSelector(".roleta");
+    await cel.waitForTimeout(250);
+    await tocar(".roleta-cancelar");
+    await cel.waitForTimeout(150);
+    await cel.evaluate((j) => { const b = document.querySelector(`${j} .dens-momentos button`); b.click(); }, jan);   // OG
+    await cel.waitForTimeout(100);
+    const genOpc = await cel.evaluate((j) => { const s = document.querySelector(`${j} select[aria-label="Instrumento"]`); const o = [...s.options].find((x) => x.closest("optgroup")?.label === "Sem cadastro" && /densímetro/i.test(x.textContent)); if (o) { s.value = o.value; s.dispatchEvent(new Event("change", { bubbles: true })); } return o?.textContent; }, jan);
+    await cel.waitForTimeout(150);
+    await tocar(`${jan} input.dens-leitura-campo`);
+    await cel.waitForSelector(".roleta");
+    await cel.waitForTimeout(250);
+    await tocar(".roleta-digitar");
+    await cel.fill(`${jan} input.dens-leitura-campo`, "1060");
+    await cel.waitForTimeout(150);
+    const situacao = (await cel.textContent(`${jan} .dens-conta`)).replace(/\s+/g, " ");
+    await tocar(`${jan} .item-pronto`);
+    await cel.waitForTimeout(200);
+    const fora = await cel.evaluate((s) => [...document.querySelectorAll(`${s} li.dens-linha`)].filter((n) => n.classList.contains("fora")).length, sec);
+    verificar(genOpc && fora === 1 && /fora/i.test(situacao), `densidades: leitura longe das outras fica marcada como fora e não muda o resultado (${genOpc}; ${situacao})`);
+    // Salvar grava as leituras em extras.medicoes e a OG/FG do lote vêm do resultado.
+    await tocar(".barra-app .app-salvar");
+    await cel.waitForTimeout(500);
+    const salva = db.receitas.find((x) => x.id === idDens);
+    verificar(salva?.extras?.medicoes?.length === 5 && Math.abs(salva.og_medida - 1.05) < 0.0006 && salva.fg_medida > 1 && salva.fg_medida < 1.02
+      && salva.extras.medicoes[0].inst?.nome === "Densímetro de vidro",
+      `densidades: Salvar grava as 5 leituras (com a cópia do instrumento) e a OG/FG do lote (${salva?.og_medida} / ${salva?.fg_medida})`);
+    // Relatório em PDF: seção com o resultado e a conta de cada leitura.
+    await tocar('.nome-acoes button[aria-label="Relatório (PDF)"]');
+    await cel.waitForSelector("dialog.relatorio[open]");
+    const relDens = (await cel.evaluate(() => [...document.querySelectorAll("dialog.relatorio .rel-folha text")].map((t) => t.textContent))).join(" ");
+    verificar(relDens.includes("Densidades aferidas") && relDens.includes("OG das leituras") && relDens.includes("Densímetro de vidro") && relDens.includes("Terrill"),
+      "densidades: o relatório em PDF traz a seção com o resultado e a conta de cada leitura");
+    await cel.keyboard.press("Escape");
+    await cel.waitForSelector("dialog.relatorio", { state: "detached" });
+    // Seus instrumentos: lista os cadastrados.
+    await cel.locator(`${sec} button.dens-instrumentos`).evaluate((n) => n.scrollIntoView({ block: "center" }));
+    await cel.waitForTimeout(400);
+    await tocar(`${sec} button.dens-instrumentos`);
+    try {
+      await cel.waitForSelector("dialog.dens-inst-janela[open] .dens-cadastrados", { timeout: 8000 });
+    } catch (e) {
+      await cel.screenshot({ path: `${SAIDA}/erro-dens-inst.png` });
+      throw new Error(`janela Seus instrumentos: ${await cel.evaluate(() => [...document.querySelectorAll("dialog[open]")].map((x) => x.className + ": " + x.textContent.slice(0, 300)).join(" | ") || "nenhuma janela")}`);
+    }
+    const insts = await cel.textContent("dialog.dens-inst-janela .dens-cadastrados");
+    verificar(insts.includes("Densímetro de vidro") && insts.includes("Refratômetro ATC"), "densidades: “Seus instrumentos” abre a janela com os cadastrados");
+    await cel.screenshot({ path: `${SAIDA}/p7p3-clean-densidades-instrumentos-390.png` });
+    await tocar("dialog.dens-inst-janela .item-pronto");
+    await cel.waitForTimeout(150);
+    // 320 px.
+    await cel.setViewportSize({ width: 320, height: 568 });
+    await cel.waitForTimeout(300);
+    await conferirLateral("320 px, densidades (Clean)");
+    await cel.locator(sec).evaluate((n) => n.scrollIntoView({ block: "start" }));
+    await cel.waitForTimeout(150);
+    await cel.screenshot({ path: `${SAIDA}/p7p4-clean-densidades-320.png`, fullPage: false });
+    await tocar(`${sec} button.dens-abrir`);
+    await cel.waitForSelector(jan);
+    const passa = await cel.evaluate((j) => [...document.querySelector(j).querySelectorAll("*")].filter((n) => n.getBoundingClientRect().right > innerWidth + 0.5 && n.getClientRects().length).map((n) => n.className || n.tagName), jan);
+    verificar(!passa.length, `densidades: em 320 px a janela da leitura cabe na largura${passa.length ? " (passam: " + passa.slice(0, 5).join(", ") + ")" : ""}`);
+    await cel.screenshot({ path: `${SAIDA}/p7p5-clean-densidades-janela-320.png` });
+    await tocar(`${jan} .item-fechar`);
+    // Cadastro dos instrumentos.
+    await cel.evaluate(() => { location.hash = "#/cadastros/instrumentos"; });
+    await cel.waitForSelector("text=Densímetro de vidro");
+    await conferirLateral("320 px, cadastro de instrumentos");
+    await cel.screenshot({ path: `${SAIDA}/p7p6-cadastro-instrumentos-320.png` });
+    await cel.setViewportSize({ width: 390, height: 844 });
+    await cel.evaluate(() => { window.GaliaTema.aplicarLayout("completo"); });
   }
 
   // Excluir a receita leva as fotos dela junto.

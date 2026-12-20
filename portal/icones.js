@@ -1,6 +1,6 @@
 // icones.js — ícones do GaliaBrew, desenho próprio (grade 24 × 24, traço 1,75, pontas arredondadas, cor = texto).
 // Em JS (e não num arquivo .svg): saem pelo svg() do ui.js, sem requisição extra e dentro da CSP.
-import { svg } from "./ui.js?v=20261220d";
+import { svg } from "./ui.js?v=20261220e";
 
 // Cada ícone = lista de elementos [tag, atributos]. "c" = círculo, "p" = caminho, "e" = elipse.
 // Atributo no elemento vale sobre o do <svg> (ex.: fill/stroke de parte cheia, stroke-width de traço fino).
@@ -153,6 +153,22 @@ export const DESENHOS = {
     ["p", { d: "M12 3.8v7.4" }],
     ["p", { d: "M12 11.2c1.2 0 1.9 1.1 1.9 2.6v3.4a1.9 1.9 0 0 1-3.8 0v-3.4c0-1.5.7-2.6 1.9-2.6z" }],
   ],
+  // densímetro digital: aparelho com visor e ponteira
+  digital: [
+    ["p", { d: "M7.5 2.5h9a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 14V4a1.5 1.5 0 0 1 1.5-1.5z" }],
+    ["p", { d: "M8.5 5h7v3.5h-7z" }],
+    ["p", { d: "M10 11.5h4" }],
+    ["p", { d: "M12 15.5v6" }],
+  ],
+  // seção Densidades aferidas: densímetro na proveta e, no Clean, a haste com a escala
+  densidades: [
+    ["p", { d: "M5 3h9" }],
+    ["p", { d: "M6.3 3v15.5a3.2 3.2 0 0 0 6.4 0V3" }],
+    ["p", { d: "M6.3 9h6.4" }],
+    ["p", { d: "M9.5 3.8v6.6M9.5 10.4c1 0 1.6.9 1.6 2.2v3.6a1.6 1.6 0 0 1-3.2 0v-3.6c0-1.3.6-2.2 1.6-2.2z" }],
+    ["p", { d: "M15.5 8l2.2-2.2 3.3 3.3-2.2 2.2zM15.5 8l-1 4.3 4.3-1" }],
+  ],
+  densidades_min: [["p", { d: "M7 3h10" }], ["p", { d: "M9 3v15a3 3 0 0 0 6 0V3" }], ["p", { d: "M9 10h6" }], ["p", { d: "M12 4v7.5" }], ["c", { cx: 12, cy: 15.5, r: 2 }]],
   // seta de abrir (lista de ferramentas)
   abrir: [["p", { d: "M9 5.5l6.5 6.5L9 18.5" }]],
   baixar: [["p", { d: "M12 3.5v11" }], ["p", { d: "M8 10.5l4 4 4-4" }], ["p", { d: "M5 19.5h14" }]],

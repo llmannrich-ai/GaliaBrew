@@ -2274,3 +2274,138 @@ button.agua-link:hover { background: none; border-color: transparent; color: var
   :root[data-layout="clean"] .topo-linha button.topo-meta .meta-sep { display: none; }
   :root[data-layout="clean"] .topo-linha button.topo-meta .meta-data { font-size: calc(.8125rem * var(--fs-rotulo)); font-weight: 550; }
 }
+
+/* ---------- Densidades aferidas (20/12/2026, pedido do responsável; densidades.js) ----------
+   Celular primeiro: OG · FG · ABV real em 3 colunas, uma régua por momento (cada leitura no lugar dela; forma = tipo
+   de instrumento: ● densímetro, ◆ refratômetro, ■ digital; número = linha da lista), a curva da fermentação e a lista.
+   Estado: verde (variam até 2 pontos), âmbar (mais que isso), vermelho (leitura fora), cinza vazado (não usada).
+   Vale nos dois layouts e em todos os temas (só tokens). */
+.densidades .dens-resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .5rem 0 .35rem; }
+.dens-celula {
+  display: grid; align-content: start; gap: .05rem; min-width: 0; padding: .5rem .55rem .55rem;
+  background: var(--painel); border-radius: 10px; border-top: 3px solid transparent;
+}
+.dens-celula.estado-ok { border-top-color: var(--ok); }
+.dens-celula.estado-alerta { border-top-color: var(--ambar); }
+.dens-cel-rot { font-size: calc(var(--t-rotulo) * var(--fs-rotulo)); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--suave); }
+.dens-cel-valor { font-size: calc(1.45rem * var(--fs-numero)); font-weight: 780; font-variant-numeric: tabular-nums; line-height: 1.15; color: var(--tinta); }
+.dens-cel-sub, .dens-cel-plan { font-size: calc(var(--t-rotulo) * var(--fs-rotulo)); color: var(--suave); line-height: 1.3; overflow-wrap: anywhere; }
+.dens-celula.estado-alerta .dens-cel-sub:nth-of-type(3) { color: var(--ambar); font-weight: 650; }
+.dens-cel-plan { margin-top: .15rem; padding-top: .2rem; border-top: 1px solid var(--linha); }
+
+.dens-aviso-lote { display: grid; gap: .35rem; margin: .35rem 0; }
+.dens-aviso {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: 0; padding: .5rem .65rem;
+  border-radius: 8px; background: color-mix(in srgb, var(--ambar) 12%, var(--cartao)); color: var(--tinta);
+  font-size: calc(var(--t-p) * var(--fs-texto));
+}
+.dens-aviso button { min-height: 2.25rem; }
+
+.dens-graficos { display: grid; gap: .6rem; margin: .5rem 0 .25rem; }
+.dens-graficos figure { margin: 0; }
+.dens-graficos figcaption { font-size: calc(var(--t-rotulo) * var(--fs-rotulo)); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--suave); margin-bottom: .1rem; }
+.dens-graficos svg { display: block; max-width: 100%; overflow: visible; }
+.dens-graficos text { font-family: var(--fonte); }
+.dens-banda { fill: color-mix(in srgb, var(--ok) 14%, transparent); }
+.dens-eixo { stroke: var(--borda-campo); stroke-width: 1.5; }
+.dens-tick { stroke: var(--borda-campo); stroke-width: 1; }
+.dens-tick-txt { fill: var(--suave); font-size: calc(11px * var(--fs-rotulo)); font-variant-numeric: tabular-nums; }
+.dens-mediana { stroke: var(--ok); stroke-width: 2.5; }
+.dens-mediana-txt { fill: var(--ok); font-size: calc(11.5px * var(--fs-rotulo)); font-weight: 700; }
+.dens-plan { fill: none; stroke: var(--tinta); stroke-width: 1.5; }
+.dens-plan-txt { fill: var(--suave); font-size: calc(11px * var(--fs-rotulo)); }
+.dens-marca { cursor: pointer; }
+.dens-marca .dens-forma { fill: var(--destaque); stroke: var(--cartao); stroke-width: 1.5; }
+.dens-marca .dens-marca-num { fill: var(--sobre-destaque); font-size: calc(11.5px * var(--fs-icone)); font-weight: 750; pointer-events: none; }
+.dens-marca.fora .dens-forma { fill: var(--fora); }
+.dens-marca.fora .dens-marca-num { fill: #fff; }
+[data-modo="escuro"] .dens-marca.fora .dens-marca-num { fill: #1a0f0d; }
+.dens-marca.ignorada .dens-forma { fill: var(--cartao); stroke: var(--suave); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.dens-marca.ignorada .dens-marca-num { fill: var(--suave); }
+.dens-linha-curva { fill: none; stroke: var(--destaque); stroke-width: 2.5; stroke-linejoin: round; }
+.dens-ponto-curva { fill: var(--cartao); stroke: var(--destaque); stroke-width: 2.5; }
+.dens-fg-plan { stroke: var(--suave); stroke-width: 1.25; stroke-dasharray: 5 4; }
+
+.dens-lista { list-style: none; margin: .25rem 0 0; padding: 0; }
+.dens-grupo {
+  font-size: calc(var(--t-rotulo) * var(--fs-rotulo)); font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--suave); padding: .55rem 0 .15rem;
+}
+.dens-linha { border-bottom: 1px solid var(--linha); }
+.dens-linha:last-child { border-bottom: none; }
+button.dens-abrir {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: .6rem; width: 100%;
+  min-height: 3.25rem; padding: .35rem 0; border: none; border-radius: 0; background: transparent; color: var(--tinta);
+  text-align: left; font: inherit; font-weight: 400; touch-action: manipulation;
+}
+button.dens-abrir:hover { background: color-mix(in srgb, var(--tinta) 4%, transparent); border: none; color: var(--tinta); }
+.dens-chip { display: block; overflow: visible; }
+.dens-texto { display: grid; min-width: 0; line-height: 1.25; }
+.dens-inst { font-size: calc(var(--t-corpo) * var(--fs-texto)); font-weight: 600; overflow-wrap: anywhere; }
+.dens-sub { font-size: calc(var(--t-p) * var(--fs-rotulo)); color: var(--suave); overflow-wrap: anywhere; }
+.dens-num { display: grid; justify-items: end; line-height: 1.2; }
+.dens-valor { font-size: calc(1.0625rem * var(--fs-numero)); font-weight: 750; font-variant-numeric: tabular-nums; }
+.dens-desvio { font-size: calc(var(--t-rotulo) * var(--fs-rotulo)); color: var(--suave); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dens-desvio.fora { color: var(--fora); font-weight: 700; }
+.dens-linha.ignorada .dens-valor, .dens-linha.ignorada .dens-inst { color: var(--suave); text-decoration: line-through; text-decoration-thickness: 1px; }
+.dens-linha.fora .dens-valor { color: var(--fora); }
+.dens-vazio { margin: .4rem 0; }
+.dens-pe { display: flex; justify-content: flex-end; margin-top: .35rem; }
+button.dens-instrumentos { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; }
+button.dens-instrumentos .ico { width: 1.15rem; height: 1.15rem; }
+
+/* janela da leitura */
+dialog.dens-janela .item-topo { gap: .5rem; }
+.dens-janela-ico { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: color-mix(in srgb, var(--destaque) 14%, var(--cartao)); color: var(--destaque-escuro); }
+.dens-janela-ico .ico { width: 1.35rem; height: 1.35rem; }
+.dens-momentos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1.5px solid var(--borda-campo); border-radius: 10px; overflow: hidden; }
+.dens-momentos button {
+  min-height: 2.75rem; border: none; border-radius: 0; background: var(--cartao); color: var(--tinta); font-weight: 600;
+  font-size: calc(var(--t-corpo) * var(--fs-texto)); touch-action: manipulation;
+}
+.dens-momentos button + button { border-left: 1.5px solid var(--borda-campo); }
+.dens-momentos button[aria-checked="true"] { background: var(--destaque); color: var(--sobre-destaque); }
+.dens-momentos button:hover:not([aria-checked="true"]) { background: var(--painel); border-color: var(--borda-campo); color: var(--tinta); }
+.dens-inst-linha { display: flex; gap: .5rem; align-items: center; }
+.dens-inst-linha select { flex: 1; min-width: 0; }
+.dens-inst-linha button { flex: none; min-height: 2.5rem; }
+.dens-inst-resumo { font-weight: 400; }
+.dens-desatualizada { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: 0; padding: .45rem .6rem; border-radius: 8px;
+  background: color-mix(in srgb, var(--ambar) 12%, var(--cartao)); font-size: calc(var(--t-p) * var(--fs-texto)); }
+.dens-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); gap: .6rem .8rem; }
+.dens-grade input { width: 100%; }
+.dens-leitura input.dens-leitura-campo { font-size: calc(1.35rem * var(--fs-numero)); font-weight: 750; min-height: 2.75rem; }
+.dens-conta { display: grid; gap: .35rem; padding: .6rem .7rem; border-radius: 10px; background: var(--painel); }
+.dens-conta-topo { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
+.dens-conta-valor { font-size: calc(1.6rem * var(--fs-numero)); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--tinta); }
+.dens-conta-valor.fora { color: var(--fora); }
+.dens-passos { margin: 0; padding-left: 1.1rem; display: grid; gap: .15rem; font-size: calc(var(--t-p) * var(--fs-rotulo)); color: var(--tinta); font-variant-numeric: tabular-nums; }
+.dens-situacao { margin: 0; font-size: calc(var(--t-p) * var(--fs-rotulo)); font-weight: 650; color: var(--ok); }
+.dens-situacao.fora { color: var(--fora); }
+.dens-ignorar { min-height: 2.75rem; font-size: calc(var(--t-p) * var(--fs-texto)); }
+.dens-ignorar input { width: 1.25rem; height: 1.25rem; }
+
+/* seus instrumentos */
+.dens-vies-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.dens-vies { padding: .6rem .7rem; border-radius: 10px; background: var(--painel); display: grid; gap: .45rem; }
+.dens-vies-topo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .55rem; align-items: center; }
+.dens-vies-ico .ico { width: 1.5rem; height: 1.5rem; color: var(--destaque-escuro); }
+.dens-vies-valor { font-size: calc(1.2rem * var(--fs-numero)); font-weight: 780; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dens-vies-valor.ok { color: var(--ok); } .dens-vies-valor.alerta { color: var(--ambar); } .dens-vies-valor.fora { color: var(--fora); }
+.dens-vies-barra { position: relative; height: 14px; border-radius: 7px; background: var(--trilho); }
+.dens-vies-zero { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--tinta); }
+.dens-vies-faixa { position: absolute; top: 3px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--destaque) 30%, transparent); }
+.dens-vies-marca { position: absolute; top: 0; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px var(--painel); }
+.dens-vies-marca.alerta { background: var(--ambar); } .dens-vies-marca.fora { background: var(--fora); }
+.dens-vies-fator { margin: 0; display: flex; flex-wrap: wrap; gap: .35rem .6rem; align-items: center; font-size: calc(var(--t-p) * var(--fs-texto)); }
+.dens-vies-dica { margin: 0; }
+.dens-ok { color: var(--ok); font-weight: 700; font-size: calc(var(--t-p) * var(--fs-texto)); }
+.dens-cadastrados ul { margin: .25rem 0 0; padding-left: 1.1rem; font-size: calc(var(--t-p) * var(--fs-texto)); color: var(--suave); }
+.dens-cadastrados strong { color: var(--tinta); }
+a.dens-link-cadastro { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .4rem; color: var(--destaque-escuro); font-weight: 600; font-size: calc(var(--t-p) * var(--fs-texto)); }
+
+@media (max-width: 360px) {
+  .densidades .dens-resumo { gap: .35rem; }
+  .dens-celula { padding: .45rem .4rem .5rem; }
+  .dens-cel-valor { font-size: calc(1.2rem * var(--fs-numero)); }
+}

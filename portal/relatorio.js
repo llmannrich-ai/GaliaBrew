@@ -1,12 +1,13 @@
 // relatorio.js — relatório da receita em PDF: monta as páginas (A4), mostra no visualizador próprio (janela) e
 // exporta o arquivo para a folha de compartilhamento do celular. O visualizador desenha em SVG os mesmos itens que o
 // pdf.js escreve no arquivo: o que aparece na tela é o que vai no PDF.
-import { el, svg, numeroBR, avisar } from "./ui.js?v=20261220d";
-import { A4, gerarPdf, limparTexto, larguraTexto, quebrarTexto, encurtarTexto } from "./pdf.js?v=20261220d";
-import { IONS, corHexDeSrm, platoDeSg, etapaSal, leituraSulfatoCloreto, leituraZinco, mlDaSolucao, TEMPERATURA_WHIRLPOOL_PADRAO_C, inoculacaoDaReceita } from "./calculos.js?v=20261220d";
-import { medidaSal } from "./faixas.js?v=20261220d";
-import * as O from "./opcoes.js?v=20261220d";
-import { icone } from "./icones.js?v=20261220d";
+import { el, svg, numeroBR, avisar } from "./ui.js?v=20261220e";
+import { A4, gerarPdf, limparTexto, larguraTexto, quebrarTexto, encurtarTexto } from "./pdf.js?v=20261220e";
+import { IONS, corHexDeSrm, platoDeSg, etapaSal, leituraSulfatoCloreto, leituraZinco, mlDaSolucao, TEMPERATURA_WHIRLPOOL_PADRAO_C, inoculacaoDaReceita, consolidarMedicoes } from "./calculos.js?v=20261220e";
+import { textoPassos } from "./densidades.js?v=20261220e";
+import { medidaSal } from "./faixas.js?v=20261220e";
+import * as O from "./opcoes.js?v=20261220e";
+import { icone } from "./icones.js?v=20261220e";
 
 // Documento sempre claro (é para imprimir e mandar), nas cores do tema Clássico.
 const COR = { tinta: "#1a130d", suave: "#4d4237", cobre: "#a14f17", linha: "#ddd1bf", painel: "#f3ece0", branco: "#ffffff" };
@@ -109,6 +110,38 @@ function criarDocumento() {
   };
   d.novaPagina();
   return d;
+}
+
+/** Densidades aferidas (0015): resultado das leituras e a conta de cada uma (as mesmas do editor). Some sem leitura. */
+function densidadesNoRelatorio(d, r, res) {
+  const lst = Array.isArray(r.extras?.medicoes) ? r.extras.medicoes : [];
+  if (!lst.length) return;
+  const c = consolidarMedicoes(lst, { ogPlanejada: res.og });
+  const grupo = (g) => (g.valor ? `${n(g.valor, 3)} (${g.n} ${g.n === 1 ? "leitura" : "leituras"}${g.n >= 2 ? `, espalha ${n(g.dispersao_pontos, 1)} pt` : ""})` : "—");
+  d.secao("Densidades aferidas", 90);
+  d.pares([
+    ["OG das leituras", grupo(c.og)],
+    ["FG das leituras", grupo(c.fg)],
+    ["ABV real", c.abv_pct != null ? `${n(c.abv_pct, 1)}%` : "—"],
+    ["Atenuação aparente", c.atenuacao_pct != null ? `${n(c.atenuacao_pct, 0)}%` : "—"],
+  ]);
+  const ordem = { OG: 0, DURANTE: 1, FG: 2 };
+  const linhas = c.leituras.map((l) => ({ l, m: lst[l.indice] })).sort((a, b) => ordem[a.l.momento] - ordem[b.l.momento] || String(a.m.data ?? "").localeCompare(String(b.m.data ?? "")));
+  const lido = (m) => (m.leitura == null ? "—" : `${n(m.leitura, m.inst?.escala === "SG" ? 3 : 1)}${O.UNIDADE_ESCALA[m.inst?.escala] ? ` ${O.UNIDADE_ESCALA[m.inst.escala]}` : ""}`);
+  const situacao = (l) => (l.ignorada ? "não usada" : l.fora ? `fora (${l.desvio_pontos > 0 ? "+" : "−"}${n(Math.abs(l.desvio_pontos), 1)} pt)`
+    : l.desvio_pontos != null && Math.abs(l.desvio_pontos) >= 0.05 ? `${l.desvio_pontos > 0 ? "+" : "−"}${n(Math.abs(l.desvio_pontos), 1)} pt` : "");
+  d.tabela([
+    { rot: "Instrumento", l: 170 }, { rot: "Momento", l: 70 }, { rot: "Data", l: 60 }, { rot: "Lido", l: 75, alinh: "fim" },
+    { rot: "Corrigida", l: 65, alinh: "fim" }, { rot: "Situação", l: LARGURA - 440 },
+  ], linhas.map(({ l, m }) => [m.inst?.nome ?? "Instrumento", O.rotulo(O.MOMENTO_MEDICAO, l.momento), dataDoDia(m.data),
+    lido(m), Number.isFinite(l.sg) ? n(l.sg, 4) : "—", situacao(l)]));
+  const contas = linhas.map(({ l, m }) => {
+    const t = textoPassos(m, l);
+    return t.length ? `${m.inst?.nome ?? "Instrumento"} (${l.momento}): ${t.join("; ")}.` : null;
+  }).filter(Boolean);
+  for (const t of contas) d.paragrafo(t, { tam: 8.5, cor: COR.suave, entre: 11 });
+  d.paragrafo("Resultado = mediana das leituras usadas; 1 ponto = 0,001. Fora = mais de 2 pontos do resultado, com 3 ou mais leituras.", { tam: 8.5, cor: COR.suave, entre: 11 });
+  d.y += 4;
 }
 
 /**
@@ -374,6 +407,8 @@ export function montarRelatorio(r, res, { estilo = null, equipamento = null, ago
       d.paragrafo(`Priming para ${n(p.litros, 1)} L; CO₂ que a cerveja já tem: ${n(p.co2_residual, 2)} vol (fermentou até ${n(p.temperatura_max_c, 0)} °C).`, { tam: 8.5, cor: COR.suave, entre: 11 });
     }
   }
+
+  densidadesNoRelatorio(d, r, res);
 
   // ---------- notas ----------
   if (String(r.notas ?? "").trim()) {

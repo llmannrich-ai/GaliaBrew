@@ -94,7 +94,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Teste `supabase/testes/0001_rls.sql`: 18 verificações ok em 22/11/2026 (refeito após a 0002).
 
 ## Cálculos (`portal/calculos.js`, 22/11/2026, migração 0002)
-- Testes: `node --test portal/testes/*.test.mjs` (63 testes, com os do pdf.js, das faixas da roleta, do modulepreload, das imagens de abertura, do leitor de BeerXML e do tamanho do texto). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
+- Testes: `node --test portal/testes/*.test.mjs` (67 testes, com os do pdf.js, das faixas da roleta, do modulepreload, das imagens de abertura, do leitor de BeerXML e do tamanho do texto). OG e FG batem com o Brewtarget (±0,0005) nas 28 receitas
   de exemplo do banco padrão dele (`portal/testes/gabarito-brewtarget.json`; a Rauchbier ficou fora: o OG gravado lá
   não confere com os próprios ingredientes). IBU pela tabela de Tinseth; ABV pela tabela do HMRC.
 - Regras: açúcar = kg × rendimento × (1 − umidade); grão/adjunto na mostura leva a eficiência; extrato, açúcar, mel,
@@ -156,7 +156,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Receita de outro usuário (pública) abre só para leitura; "Duplicar para mim" grava cópia nova, privada, sem a
   ligação com cadastro/equipamento que a pessoa não enxerga (os dados copiados vão junto).
 - Teste no navegador: `node portal/testes/navegador.cjs` (Chromium + Supabase simulado em memória + CSP do _headers;
-  524 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
+  540 verificações: abertura, login, tamanho do texto a 150%, criar conta e esqueci a senha (celular 390/320 px), menu lateral (recolher, só ícones no tablet, gaveta no celular, linhas de ingrediente dentro do
   cartão em 1024/1280/1366/1440 px), cadastros com vírgula, busca (acento, teclado, sem filtros, recentes, 901 leveduras), ±/setas,
   arrastar e mover pelo teclado, detalhes/remover, desfazer/refazer, chegar à OG/IBU, sem cadeado, referência, barra vital x calculos.js, estados do estilo, diferença após
   mudança, barra à vista com a página rolada (1366 px e celular 390 px), tablet 1024 px, modo escuro, salvar/reabrir,
@@ -235,7 +235,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261220d.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261220e.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e ilustração do responsável no pé (ver "Arte do pé do menu"). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura
@@ -848,7 +848,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   responsável). 1ª publicação assim: PR #3 (editor novo, celular, arte), 22/11/2026.
 - Pendente na proteção da `main`: marcar o teste "Cálculos e versões" como obrigatório e "Require branches to be up
   to date" (Settings → Branches → Edit). Sem isso, o GitHub não barra PR desatualizado.
-- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0014 aplicadas.
+- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0015 aplicadas.
 - A conexão MCP do Supabase precisa estar na org "Versa" (o coletor de notas está em outra org).
 - Pendente do responsável: (opcional) SMTP próprio para recuperação de senha dos amigos; (opcional) repositório privado (aí o Pages exige plano pago),
   desligar a extensão http no painel.
@@ -1202,3 +1202,35 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   do catálogo que tenha esses extras. A enzima NÃO entra em nenhum cálculo (AMG/NOLO mudariam a FG: só avisado na nota).
 - Teste `supabase/testes/0013_enzimas_prodooze.sql`: 6 ok (ensaiado antes em transação desfeita). Advisors: sem aviso
   novo. Navegador: "outros: enzima do catálogo entra na mostura..." (captura `p6b2-celular-enzima`).
+
+## Densidades aferidas e instrumentos de medição (0015, aplicada em 20/12/2026, pedido do responsável)
+- Problema: o cervejeiro mede a mesma OG/FG em vários instrumentos (refratômetro + densímetros) e cada um dá um número.
+  Agora cada leitura é lançada por instrumento, corrigida, e as leituras viram UM resultado, com quem está fora.
+- 0015: tabela `instrumentos` (particular, RLS só do dono, nada para anon): nome, tipo DENSIMETRO | REFRATOMETRO |
+  DIGITAL, escala SG | PLATO | BRIX (refratômetro só °Brix), temperatura de calibração, compensa temperatura (digital),
+  leitura na água destilada (zero: SG 0,99-1,01, demais −3 a 3), fator °Brix/°P (0,85-1,25), ativo, notas. Teste
+  `supabase/testes/0015_instrumentos.sql` (12 verificações; o MCP pede confirmação por causa do `delete`: rodar o
+  inteiro no SQL Editor). Aplicada pelo MCP (md5 igual ao arquivo); conferido no banco sem `delete`: anon sem acesso,
+  RLS ligada, dono = quem cadastra, refratômetro só °Brix, não cria em nome de outro, B não vê nem altera o de A.
+  Advisors: sem aviso novo.
+- Leituras em `receitas.extras.medicoes` (sem coluna nova; `salvar_receita` já grava extras): [{ id, momento OG |
+  DURANTE | FG, data, leitura (na escala do instrumento), temp_c, ignorar, nota, inst: CÓPIA do instrumento (regra 5:
+  recalibrar depois não muda leitura antiga; a janela oferece "Usar a calibração atual") }]. "Nova a partir desta" não
+  copia (são do lote).
+- `calculos.js`: `corrigirLeitura` (escala → SG; densímetro de vidro corrige SEMPRE a temperatura, calibração vazia =
+  20 °C; digital só sem compensação; desconta o zero; refratômetro: (°Brix − zero) ÷ fator (vazio 1,04) → °P → SG; com
+  álcool (Durante/FG) Terrill com o °Brix da OG lida NO MESMO refratômetro, senão o resultado da OG, senão a OG planejada;
+  nenhuma = aviso SEM_OG), `consolidarMedicoes` (resultado = mediana das leituras usadas; fora = > 2 pontos com 3+
+  leituras; diverge = 2 leituras a mais de 2 pontos; Durante por data; ABV e atenuação reais) e `viesInstrumentos` (nos
+  lotes: cada instrumento menos a mediana dos OUTROS no mesmo momento, sem as leituras "fora"; fator do refratômetro sugerido com 2+ comparações).
+- Tela (`portal/densidades.js`, seção `data-secao="densidades"` depois da Brassagem, nos dois layouts): resumo OG · FG ·
+  ABV real com o planejado; aviso quando a OG/FG do lote difere ("Usar X"); régua por momento (faixa ±2 pt, resultado,
+  planejada, marca ● densímetro / ◆ refratômetro / ■ digital numerada, tocar abre a leitura); curva da fermentação (com
+  leituras Durante); lista agrupada por momento com o desvio. "+" abre a janela já no PRÓXIMO instrumento não usado
+  naquele momento (OG em todos, depois FG) com a roleta; a conta aparece ao vivo, passo a passo (zero, temperatura,
+  fator, álcool). Mudar leituras grava o resultado em `og_medida`/`fg_medida` (abrir a receita não muda nada).
+  "Seus instrumentos ›" = viés de cada um nos seus lotes e "Usar <fator>" no refratômetro (grava no cadastro).
+  Cadastros → Instrumentos (campos conforme o tipo; "Novo" também de dentro da janela da leitura).
+- Relatório em PDF: seção "Densidades aferidas" (resultado, tabela das leituras e a conta de cada uma, `textoPassos`).
+- Testes: calculos (4 novos) e navegador (bloco "densidades:", Clean 390/320 px). Capturas `p7p-clean-densidades-390`,
+  `p7p2` (janela), `p7p3` (seus instrumentos), `p7p4` (320 px), `p7p5` (janela 320), `p7p6` (cadastro 320).
