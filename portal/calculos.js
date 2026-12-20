@@ -394,6 +394,44 @@ export const SAIS = {
   // (phMostura, `ascorbico_g`).
   ACIDO_ASCORBICO:   {},                                                                                         // C₆H₈O₆
 };
+/**
+ * Solução de sulfato de zinco (20/12/2026, pedido do responsável): a dose (centésimos de grama) não se pesa numa balança
+ * de cozinha. Dissolve-se uma quantidade pesável (`gramas` de sal) e completa-se com água até `ml`; a dose vai em mL.
+ * Concentração = gramas ÷ mL (o volume é o final, da solução pronta).
+ */
+export const SOLUCAO_ZINCO_PADRAO = { gramas: 1, ml: 100 };
+/** g de sal por mL da solução; null se faltar número. */
+export function concentracaoSolucao(sol) {
+  const g = Number(sol?.gramas), ml = Number(sol?.ml);
+  return g > 0 && ml > 0 ? g / ml : null;
+}
+/** mL da solução que levam `gramas` de sal (e o contrário). */
+export function mlDaSolucao(gramas, sol) {
+  const c = concentracaoSolucao(sol);
+  return c && Number(gramas) >= 0 ? Number(gramas) / c : null;
+}
+export function gramasDaSolucao(ml, sol) {
+  const c = concentracaoSolucao(sol);
+  return c && Number(ml) >= 0 ? Number(ml) * c : null;
+}
+/**
+ * Conta da solução para um mosto de `litros`: mg de sal e de zinco por mL, ppm de zinco que 1 mL dá, e os mL (e gramas
+ * de sal) para chegar a `alvoPpm` de zinco. Aviso de solução forte demais (acima de 0,5 g/mL não dissolve bem frio).
+ */
+export function solucaoZinco({ sol, litros, alvoPpm = 0.2 }) {
+  const c = concentracaoSolucao(sol);
+  if (!c) return null;
+  const mgZnPorMl = c * SAIS.SULFATO_ZINCO.zinco_ppm;           // g/mL × 227,4 mg de Zn por g de sal
+  const temMosto = Number(litros) > 0;
+  const mlAlvo = temMosto && alvoPpm > 0 ? (alvoPpm * Number(litros)) / mgZnPorMl : null;
+  return {
+    g_por_ml: c, mg_sal_por_ml: c * 1000, mg_zn_por_ml: mgZnPorMl,
+    ppm_por_ml: temMosto ? mgZnPorMl / Number(litros) : null,
+    ml_para_alvo: mlAlvo, gramas_para_alvo: mlAlvo == null ? null : mlAlvo * c,
+    forte_demais: c > 0.5,
+  };
+}
+
 /** Zinco na água toda (mosto): faixa usual para a levedura, em ppm. Acima de ~0,5 sobra (e acima de 1 atrapalha). */
 export const ZINCO_IDEAL = { min: 0.1, max: 0.3, alto: 0.5 };
 export function leituraZinco(ppm) {

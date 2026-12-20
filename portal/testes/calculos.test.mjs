@@ -7,7 +7,7 @@ import {
   lovibondDeSrm, srmDeLovibond, calcularReceita, compararComEstilo, corHexDeSrm, corHexDeMalte, reguaDoEstilo, ajustarParaOG, ajustarParaIBU, lupulosAjustaveis, fatorIsomerizacao, acucarDeSg, sgDeAcucar,
   temperaturaAguaMostura, co2Residual, primingGramas,
   sgDeBrix, refratometro, corrigirDensimetro,
-  SAIS, perfilAgua, leituraSulfatoCloreto, etapaSal, separarSaisAntigos, leituraZinco, meqAscorbicoPorG,
+  SAIS, perfilAgua, leituraSulfatoCloreto, etapaSal, separarSaisAntigos, leituraZinco, meqAscorbicoPorG, solucaoZinco, mlDaSolucao, gramasDaSolucao, concentracaoSolucao, SOLUCAO_ZINCO_PADRAO,
   phMostura, classificarMalte, ACIDOS, encaixeEstilo,
 } from "../calculos.js";
 
@@ -491,6 +491,24 @@ test("Água: sulfato de zinco (zinco em ppm fora dos 6 íons) e ácido ascórbic
   perto(rz.agua.panela.zinco_ppm, (227.36 * 0.03) / rz.volumes.agua_total_l, 1e-3);
   perto(rz.agua.mostura.zinco_ppm, (227.36 * 0.03) / rz.volumes.agua_mostura_l, 1e-3);
   assert.equal(rz.agua.lavagem.zinco_ppm, 0);
+});
+
+test("Solução de sulfato de zinco: dose em mL", () => {
+  assert.deepEqual(SOLUCAO_ZINCO_PADRAO, { gramas: 1, ml: 100 });
+  perto(concentracaoSolucao({ gramas: 1, ml: 100 }), 0.01, 1e-12);
+  assert.equal(concentracaoSolucao({ gramas: 1, ml: 0 }), null); assert.equal(concentracaoSolucao(null), null);
+  perto(mlDaSolucao(0.028, { gramas: 1, ml: 100 }), 2.8, 1e-9);
+  perto(gramasDaSolucao(2.8, { gramas: 1, ml: 100 }), 0.028, 1e-12);
+  assert.equal(mlDaSolucao(0.028, { gramas: 0, ml: 100 }), null);
+  // 25 L a 0,2 ppm: 5 mg de Zn; 1 mL tem 10 mg de sal × 0,2274 = 2,274 mg de Zn → 2,2 mL (0,022 g de sal).
+  const z = solucaoZinco({ sol: { gramas: 1, ml: 100 }, litros: 25, alvoPpm: 0.2 });
+  perto(z.mg_sal_por_ml, 10, 1e-9); perto(z.mg_zn_por_ml, 2.2736, 1e-3);
+  perto(z.ml_para_alvo, 2.199, 0.002); perto(z.gramas_para_alvo, 0.02199, 0.00002); perto(z.ppm_por_ml, 0.0909, 0.0002);
+  assert.equal(z.forte_demais, false);
+  assert.equal(solucaoZinco({ sol: { gramas: 60, ml: 100 }, litros: 25 }).forte_demais, true);
+  const semMosto = solucaoZinco({ sol: { gramas: 1, ml: 100 }, litros: 0 });
+  assert.equal(semMosto.ml_para_alvo, null); assert.equal(semMosto.ppm_por_ml, null);
+  assert.equal(solucaoZinco({ sol: {}, litros: 25 }), null);
 });
 
 test("pH da mostura: estimativa calibrada por regras práticas", () => {
