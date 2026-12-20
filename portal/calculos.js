@@ -189,6 +189,181 @@ export function corrigirDensimetro({ sg, tempC, calibracaoC = 20 }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Densidades aferidas no lote (20/12/2026, pedido do responsável): a mesma OG/FG lida em vários instrumentos
+// (densímetros, refratômetro, digital) → cada leitura corrigida para SG (escala, temperatura, zero na água, fator do
+// refratômetro e álcool), o resultado de cada momento (mediana das leituras válidas) e o viés de cada instrumento
+// contra os outros, lote a lote. Leitura: { momento: OG | DURANTE | FG, leitura (na escala do instrumento), temp_c,
+// data, ignorar, inst: { id, nome, tipo: DENSIMETRO | REFRATOMETRO | DIGITAL, escala: SG | PLATO | BRIX,
+// temp_calibracao_c, compensa_temperatura, leitura_agua, fator_brix } } (cópia do cadastro, 0015).
+// ---------------------------------------------------------------------------------------------------------------
+export const MOMENTOS_MEDICAO = ["OG", "DURANTE", "FG"];
+/** Leitura a mais de 2 pontos (0,002) do resultado do momento = fora (com 3 ou mais leituras). */
+export const TOLERANCIA_PONTOS = 2;
+
+/** Leitura na escala do instrumento → SG. °P e °Brix de densímetro são % de sacarose: a mesma conta. */
+export function sgDaEscala(v, escala = "SG") {
+  if (!Number.isFinite(v)) return null;
+  return escala === "SG" ? v : sgDePlato(v);
+}
+
+const mediana = (xs) => {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+/** Chave do instrumento: o id do cadastro; sem id (genérico), tipo + nome. */
+export const chaveInstrumento = (inst) => (inst?.id ? String(inst.id) : `${inst?.tipo ?? "DENSIMETRO"}|${String(inst?.nome ?? "").trim().toLowerCase()}`);
+
+/**
+ * Uma leitura → SG corrigida, com os passos da conta (a tela mostra o que foi feito com o número lido).
+ * Densímetro/digital: escala → SG; temperatura da amostra (se o aparelho não compensa: correção usual para a
+ * temperatura de calibração, nula = 20 °C); menos o zero na água. Refratômetro: °Brix − zero; no mosto ÷ fator → °P →
+ * SG; com álcool (DURANTE/FG) a cúbica de Terrill, que precisa do °Brix da OG: `ogRef` = { brix } lido no mesmo
+ * refratômetro ou { sg, fonte } (resultado da OG ou planejada), convertido em °Brix pelo fator.
+ * Devolve { sg, brix (refratômetro, já sem o zero), passos: [{ k, ... }], aviso }.
+ */
+export function corrigirLeitura(m, { ogRef = null } = {}) {
+  const inst = m?.inst ?? {};
+  const v = m?.leitura === null || m?.leitura === undefined || m?.leitura === "" ? NaN : Number(m.leitura);
+  if (!Number.isFinite(v)) return { sg: null, brix: null, passos: [], aviso: null };
+  const passos = [];
+  const zero = num(inst.leitura_agua, null);
+  if (inst.tipo === "REFRATOMETRO") {
+    const fator = num(inst.fator_brix, 0) > 0 ? Number(inst.fator_brix) : FATOR_REFRATOMETRO_PADRAO;
+    const brix = zero !== null ? v - zero : v;
+    if (zero) passos.push({ k: "zero", zero, brix });
+    const sgMosto = sgDePlato(brix / fator);
+    if (m.momento !== "DURANTE" && m.momento !== "FG") {
+      passos.push({ k: "fator", fator, plato: brix / fator, sg: sgMosto });
+      return { sg: sgMosto, brix, passos, aviso: null };
+    }
+    const brixOg = Number.isFinite(ogRef?.brix) ? ogRef.brix : ogRef?.sg > 1 ? platoDeSg(ogRef.sg) * fator : null;
+    if (!(brixOg > 0)) {
+      passos.push({ k: "fator", fator, plato: brix / fator, sg: sgMosto });
+      return { sg: sgMosto, brix, passos, aviso: "SEM_OG" };
+    }
+    const t = refratometro({ brixInicial: brixOg, brixFinal: brix, fator });
+    passos.push({ k: "alcool", fator, brix_og: brixOg, fonte: Number.isFinite(ogRef?.brix) ? "MESMO" : ogRef.fonte ?? "CONSENSO", sg_sem: sgMosto, sg: t.fg });
+    return { sg: t.fg, brix, passos, aviso: null };
+  }
+  const escala = inst.escala === "PLATO" || inst.escala === "BRIX" ? inst.escala : "SG";
+  let sg = sgDaEscala(v, escala);
+  if (escala !== "SG") passos.push({ k: "escala", escala, sg });
+  const temp = num(m.temp_c, null);
+  if (temp !== null && !(inst.tipo === "DIGITAL" && inst.compensa_temperatura)) {     // densímetro de vidro: sempre corrige
+    const cal = num(inst.temp_calibracao_c, 20);
+    const novo = corrigirDensimetro({ sg, tempC: temp, calibracaoC: cal });
+    if (novo !== null) { passos.push({ k: "temperatura", temp_c: temp, calibracao_c: cal, delta: novo - sg, sg: novo }); sg = novo; }
+  }
+  if (zero !== null) {
+    const delta = escala === "SG" ? zero - 1 : sgDePlato(zero) - 1;
+    if (Math.abs(delta) > 1e-9) { sg -= delta; passos.push({ k: "zero", zero, escala, delta: -delta, sg }); }
+  }
+  return { sg, brix: null, passos, aviso: null };
+}
+
+/** Resultado de um grupo de leituras corrigidas: mediana das válidas, quantas, a distância entre a maior e a menor. */
+function resumirGrupo(itens) {
+  const validas = itens.filter((x) => !x.ignorar && Number.isFinite(x.sg));
+  const valor = mediana(validas.map((x) => x.sg));
+  const n = validas.length;
+  const dispersao = n ? (Math.max(...validas.map((x) => x.sg)) - Math.min(...validas.map((x) => x.sg))) * 1000 : 0;
+  return { valor, n, dispersao_pontos: dispersao, diverge: n === 2 && dispersao > TOLERANCIA_PONTOS };
+}
+
+/**
+ * As leituras do lote juntas. Por momento: OG e FG = mediana das leituras válidas (não ignoradas); DURANTE = uma
+ * por data. Cada leitura: SG corrigida, passos, desvio do resultado do momento (pontos) e `fora` (> 2 pontos com 3
+ * ou mais leituras). O refratômetro com álcool usa a OG lida NELE MESMO; sem ela, o resultado da OG; sem leitura de
+ * OG, a OG planejada (`ogPlanejada`). ABV e atenuação reais pelos resultados de OG e FG.
+ */
+export function consolidarMedicoes(medicoes = [], { ogPlanejada = null } = {}) {
+  const lista = Array.isArray(medicoes) ? medicoes : [];
+  const momento = (m) => (MOMENTOS_MEDICAO.includes(m?.momento) ? m.momento : "OG");
+  const corr = lista.map(() => null);
+  lista.forEach((m, i) => { if (momento(m) === "OG") corr[i] = corrigirLeitura({ ...m, momento: "OG" }); });
+  const grupoDe = (filtro) => lista.map((m, i) => ({ i, m })).filter(({ m }) => filtro(m));
+  const comSg = (g) => g.map(({ i, m }) => ({ i, sg: corr[i]?.sg, ignorar: Boolean(m.ignorar) }));
+  const og = resumirGrupo(comSg(grupoDe((m) => momento(m) === "OG")));
+  lista.forEach((m, i) => {
+    if (momento(m) === "OG") return;
+    let ogRef = null;
+    if (m?.inst?.tipo === "REFRATOMETRO") {
+      const mesmo = lista.findIndex((o, j) => momento(o) === "OG" && !o.ignorar && corr[j]?.brix != null
+        && chaveInstrumento(o.inst) === chaveInstrumento(m.inst) && num(o.inst?.fator_brix, 1.04) === num(m.inst?.fator_brix, 1.04));
+      ogRef = mesmo >= 0 ? { brix: corr[mesmo].brix }
+        : og.valor ? { sg: og.valor, fonte: "CONSENSO" } : ogPlanejada > 1 ? { sg: ogPlanejada, fonte: "PLANEJADA" } : null;
+    }
+    corr[i] = corrigirLeitura(m, { ogRef });
+  });
+  const fg = resumirGrupo(comSg(grupoDe((m) => momento(m) === "FG")));
+  const datas = [...new Set(lista.filter((m) => momento(m) === "DURANTE").map((m) => m.data ?? ""))].sort();
+  const durante = datas.map((d) => ({ data: d || null, ...resumirGrupo(comSg(grupoDe((m) => momento(m) === "DURANTE" && (m.data ?? "") === d))) }));
+  const doGrupo = (m) => (momento(m) === "OG" ? og : momento(m) === "FG" ? fg : durante.find((x) => (x.data ?? "") === (m.data ?? "")));
+  const leituras = lista.map((m, i) => {
+    const c = corr[i] ?? { sg: null, passos: [] };
+    const g = doGrupo(m);
+    const desvio = Number.isFinite(c.sg) && g?.valor ? (c.sg - g.valor) * 1000 : null;
+    return { indice: i, momento: momento(m), ...c, ignorada: Boolean(m?.ignorar), desvio_pontos: desvio,
+      fora: !m?.ignorar && desvio !== null && g.n >= 3 && Math.abs(desvio) > TOLERANCIA_PONTOS };
+  });
+  const ok = og.valor > 1 && fg.valor > 0 && fg.valor <= og.valor;
+  return {
+    leituras, og, fg, durante,
+    abv_pct: ok ? abv(og.valor, fg.valor).abv_pct : null,
+    atenuacao_pct: ok ? ((og.valor - fg.valor) / (og.valor - 1)) * 100 : null,
+  };
+}
+
+/**
+ * Viés de cada instrumento nos lotes: em cada momento (DURANTE por data), a leitura dele menos a mediana das leituras
+ * dos OUTROS instrumentos no mesmo momento (sem as marcadas "fora"), em pontos. Média, desvio-padrão e nº de comparações. Refratômetro: o fator
+ * observado nas OGs (°Brix sem o zero ÷ °P dos outros), mediana como fator sugerido (com 2 ou mais comparações).
+ * lotes: [{ medicoes, og_planejada, receita_id, nome }]. Devolve [{ chave, id, nome, tipo, n, media_pontos, dp_pontos,
+ * fator_sugerido, n_fator, comparacoes: [{ receita_id, nome, momento, pontos }] }], mais comparações primeiro.
+ */
+export function viesInstrumentos(lotes = []) {
+  const porChave = new Map();
+  for (const lote of lotes ?? []) {
+    const med = Array.isArray(lote?.medicoes) ? lote.medicoes : [];
+    if (med.length < 2) continue;
+    const c = consolidarMedicoes(med, { ogPlanejada: lote.og_planejada });
+    const grupos = new Map();
+    med.forEach((m, i) => {
+      const l = c.leituras[i];
+      if (l.ignorada || !Number.isFinite(l.sg)) return;
+      const g = `${l.momento}|${l.momento === "DURANTE" ? m.data ?? "" : ""}`;
+      if (!grupos.has(g)) grupos.set(g, []);
+      grupos.get(g).push({ m, l, chave: chaveInstrumento(m.inst) });
+    });
+    for (const itens of grupos.values()) {
+      for (const x of itens) {
+        // Leitura marcada "fora" no lote não serve de referência para os outros (contaminaria a calibração deles);
+        // ela mesma continua comparada com os outros (é assim que o instrumento que erra aparece).
+        const outros = itens.filter((y) => y.chave !== x.chave && !y.l.fora).map((y) => y.l.sg);
+        if (!outros.length) continue;
+        const ref = mediana(outros);
+        const e = porChave.get(x.chave) ?? { chave: x.chave, id: x.m.inst?.id ?? null, nome: x.m.inst?.nome ?? "", tipo: x.m.inst?.tipo ?? "DENSIMETRO", dif: [], fatores: [], comparacoes: [] };
+        const pontosDif = (x.l.sg - ref) * 1000;
+        e.dif.push(pontosDif);
+        e.comparacoes.push({ receita_id: lote.receita_id ?? null, nome: lote.nome ?? "", momento: x.l.momento, pontos: pontosDif });
+        if (e.tipo === "REFRATOMETRO" && x.l.momento === "OG" && x.l.brix > 0 && platoDeSg(ref) > 2) e.fatores.push(x.l.brix / platoDeSg(ref));
+        porChave.set(x.chave, e);
+      }
+    }
+  }
+  return [...porChave.values()].map((e) => {
+    const n = e.dif.length;
+    const media = e.dif.reduce((s, v) => s + v, 0) / n;
+    const dp = n > 1 ? Math.sqrt(e.dif.reduce((s, v) => s + (v - media) ** 2, 0) / (n - 1)) : null;
+    return { chave: e.chave, id: e.id, nome: e.nome, tipo: e.tipo, n, media_pontos: media, dp_pontos: dp,
+      fator_sugerido: e.fatores.length >= 2 ? mediana(e.fatores) : null, n_fator: e.fatores.length, comparacoes: e.comparacoes };
+  }).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Levedura: inoculação (pitch rate) e starter (27/11/2026). Células em BILHÕES; taxa em milhões de células por mL
 // por °Plato. Necessárias = taxa × litros × °P (o 1000 do mL e o 1000 de milhão → bilhão se anulam).
 // ---------------------------------------------------------------------------------------------------------------

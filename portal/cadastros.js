@@ -133,7 +133,49 @@ export const CADASTROS = {
     novo: () => ({ volume_lote_l: 20, eficiencia_pct: 72, evaporacao_l_h: 3, perda_panela_l: 1, perda_tina_l: 0, perda_fermentador_l: 0.5, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3 }),
     colunas: [["nome", "Nome"], ["volume_lote_l", "Fermentador (L)", 1], ["eficiencia_pct", "Efic. %", 0], ["evaporacao_l_h", "Evap. L/h", 1]],
   },
+  // Instrumentos de medição de densidade (0015, 20/12/2026): sempre particulares. Os campos aparecem conforme o tipo
+  // (`quando`); trocar o tipo ou a escala redesenha o formulário (`refaz`). As leituras ficam na receita (densidades.js).
+  instrumentos: {
+    titulo: "Instrumentos", catalogo: false,
+    campos: [
+      { k: "nome", r: "Nome", t: "texto", obrig: true, largo: true, dica: "Como você chama o instrumento: “Densímetro Alla”, “Refratômetro azul”…" },
+      { k: "tipo", r: "Tipo", t: "select", opcoes: O.TIPO_INSTRUMENTO, obrig: true, refaz: (d) => {
+        if (d.tipo === "REFRATOMETRO") { d.escala = "BRIX"; d.compensa_temperatura = true; d.temp_calibracao_c = null; }
+        else if (d.tipo === "DIGITAL") { if (d.escala === "BRIX") d.escala = "SG"; d.compensa_temperatura = true; }
+        else { if (d.escala === "BRIX") d.escala = "SG"; d.compensa_temperatura = false; if (d.temp_calibracao_c == null) d.temp_calibracao_c = 20; }
+        if (d.leitura_agua != null && (d.escala === "SG") !== (d.leitura_agua > 0.5)) d.leitura_agua = null;   // zero de outra escala
+      } },
+      { k: "escala", r: "Escala", t: "select", opcoes: O.ESCALA_INSTRUMENTO, obrig: true, quando: (d) => d.tipo !== "REFRATOMETRO",
+        refaz: (d) => { if (d.leitura_agua != null && (d.escala === "SG") !== (d.leitura_agua > 0.5)) d.leitura_agua = null; } },
+      { k: "temp_calibracao_c", r: "Temperatura de calibração (°C)", t: "numero", casas: 1, quando: (d) => d.tipo === "DENSIMETRO" || (d.tipo === "DIGITAL" && !d.compensa_temperatura), ajuda: O.AJUDA_INSTRUMENTO.temp_calibracao_c },
+      { k: "compensa_temperatura", r: "Corrige a temperatura sozinho", t: "bool", quando: (d) => d.tipo === "DIGITAL", ajuda: O.AJUDA_INSTRUMENTO.compensa_temperatura, refaz: () => {} },
+      { k: "leitura_agua", r: (d) => `Leitura em água destilada${d.escala === "SG" ? "" : ` (${O.UNIDADE_ESCALA[d.escala]})`}`, t: "numero",
+        casas: (d) => (d.escala === "SG" ? 3 : 1), sg: (d) => d.escala === "SG", ajuda: O.AJUDA_INSTRUMENTO.leitura_agua,
+        placeholder: (d) => (d.escala === "SG" ? "1,000" : "0,0") },
+      { k: "fator_brix", r: "Fator do refratômetro", t: "numero", casas: 3, quando: (d) => d.tipo === "REFRATOMETRO", ajuda: O.AJUDA_INSTRUMENTO.fator_brix, placeholder: () => "1,040" },
+      { k: "ativo", r: "Em uso (aparece ao lançar leituras)", t: "bool" },
+      { k: "notas", r: "Notas", t: "area" },
+    ],
+    novo: () => ({ tipo: "DENSIMETRO", escala: "SG", temp_calibracao_c: 20, compensa_temperatura: false, ativo: true }),
+    validar: (d) => {
+      if (d.leitura_agua != null && d.escala === "SG" && !(d.leitura_agua >= 0.99 && d.leitura_agua <= 1.01)) return "Leitura em água destilada: use como 1,000 (entre 0,990 e 1,010).";
+      if (d.leitura_agua != null && d.escala !== "SG" && !(d.leitura_agua >= -3 && d.leitura_agua <= 3)) return "Leitura em água destilada: entre −3 e 3.";
+      if (d.fator_brix != null && !(d.fator_brix >= 0.85 && d.fator_brix <= 1.25)) return "Fator do refratômetro: entre 0,850 e 1,250 (comum 1,02 a 1,06).";
+      if (d.temp_calibracao_c != null && !(d.temp_calibracao_c >= 0 && d.temp_calibracao_c <= 40)) return "Temperatura de calibração: entre 0 e 40 °C.";
+      return null;
+    },
+    colunas: [["nome", "Nome"], ["tipo", "Tipo", (v) => O.rotulo(O.TIPO_INSTRUMENTO, v)], ["escala", "Escala", (v) => O.UNIDADE_ESCALA[v] || "SG"],
+      ["leitura_agua", "Calibração", (v, x) => resumoInstrumento(x)], ["ativo", "Em uso", (v) => (v === false ? "não" : "sim")]],
+  },
 };
+
+/** Calibração do instrumento numa linha: "20 °C · zero 1,002" / "fator 1,040 · zero 0,2". */
+export function resumoInstrumento(x) {
+  const zero = x.leitura_agua == null ? null : `zero ${numeroBR(x.leitura_agua, x.escala === "SG" ? 3 : 1)}`;
+  if (x.tipo === "REFRATOMETRO") return [`fator ${numeroBR(x.fator_brix ?? 1.04, 3)}`, zero].filter(Boolean).join(" · ");
+  const temp = x.tipo === "DIGITAL" && x.compensa_temperatura ? "compensa a temperatura" : `${numeroBR(x.temp_calibracao_c ?? 20, 1).replace(/,0$/, "")} °C`;
+  return [temp, zero].filter(Boolean).join(" · ");
+}
 
 function faixa(a, b, casas, suf = "") {
   if (a == null && b == null) return "";
@@ -192,9 +234,16 @@ export function esquecerCatalogo(tabela) {
 
 export const TABELAS_EDITOR = ["estilos", "equipamentos", "fermentaveis", "lupulos", "leveduras", "outros", "aguas"];
 
+/** Catálogo inteiro do editor de receita (objeto por tabela) + os instrumentos de medição da pessoa (0015; se a
+ * leitura falhar, a receita abre assim mesmo, sem instrumentos). */
+export function carregarCatalogoEditor() {
+  return Promise.all([...TABELAS_EDITOR.map((t) => catalogoDoEditor(t)), catalogoDoEditor("instrumentos").catch(() => [])])
+    .then((listas) => Object.fromEntries([...TABELAS_EDITOR, "instrumentos"].map((t, i) => [t, listas[i]])));
+}
+
 /** Começa a baixar o catálogo do editor em segundo plano (a 1ª receita aberta já o encontra pronto). */
 export function preCarregarCatalogo() {
-  for (const t of TABELAS_EDITOR) catalogoDoEditor(t).catch(() => {});
+  for (const t of [...TABELAS_EDITOR, "instrumentos"]) catalogoDoEditor(t).catch(() => {});
 }
 
 const podeEditar = (item) => item.dono === sessao.usuario.id || (item.dono === null && sessao.admin);
@@ -210,6 +259,7 @@ export async function telaCadastros(conteudo, chave) {
     el("div", { class: "barra" },
       el("input", { type: "search", placeholder: chave === "estilos" ? "Buscar estilo: 21A, pils, trigo, belga…" : `Buscar em ${def.titulo.toLowerCase()}`, "aria-label": "Buscar", on: { input: (e) => { filtro.texto = e.target.value; desenhar(); } } }),
       el("button", { type: "button", text: "Novo", on: { click: () => abrirFormulario(chave, def.novo(), recarregar) } })),
+    chave === "instrumentos" ? el("p", { class: "nota", text: "Densímetros, refratômetros e densímetros digitais que você usa (só você vê). As leituras de cada lote são lançadas na receita, em “Densidades aferidas”: lá o GaliaBrew corrige temperatura, zero e álcool e mostra quanto cada instrumento erra em relação aos outros." }) : null,
     def.catalogo ? el("p", { class: "nota", text: INGREDIENTES.has(chave)
       ? "Fonte: “Fabricante” = ficha técnica da própria marca; “Análise” = laboratório/pesquisa; “Genérico” = valores típicos, não de uma marca; “Meu” = cadastrado por você (só você vê). Itens do catálogo comum só o admin altera."
       : "Itens “Sistema” são do catálogo comum (todos veem; só o admin altera). Os seus só você vê." }) : null,
@@ -256,24 +306,40 @@ export function amostraCor(srm, corDe = corHexDeSrm) {
   return s;
 }
 
-function campo(obj, c, desabilitado) {
-  const comum = { desabilitado, rotulo: c.r };
+// Propriedade do campo que pode depender dos dados (formulário dos instrumentos): valor ou função (dados) → valor.
+const prop = (v, obj) => (typeof v === "function" ? v(obj) : v);
+// Densidade digitada como 1002 ou 1,002 → 1,002 (mesma regra das densidades medidas).
+const deSg = (v) => (v >= 900 ? v / 1000 : v);
+
+function campo(obj, c, desabilitado, aoRefazer) {
+  const comum = { desabilitado, rotulo: prop(c.r, obj) };
   if (c.t === "texto") return campoTexto(obj, c.k, comum);
-  if (c.t === "numero") return campoNumero(obj, c.k, { ...comum, casas: c.casas ?? 2 });
+  if (c.t === "numero") return campoNumero(obj, c.k, { ...comum, casas: prop(c.casas, obj) ?? 2, placeholder: prop(c.placeholder, obj),
+    ...(prop(c.sg, obj) ? { para: deSg, roleta: { min: 0.99, max: 1.01, passo: 0.001, inicial: 1 } } : {}) });
   if (c.t === "cor") return campoNumero(obj, c.k, { ...comum, casas: c.casas ?? 1, de: O.corParaTela, para: O.corDaTela, roleta: faixaCor(O.unidadeCor()) });
-  if (c.t === "select") return campoSelect(obj, c.k, c.opcoes, { ...comum, vazio: c.obrig ? undefined : "—" });
-  if (c.t === "bool") return el("input", { type: "checkbox", checked: obj[c.k], disabled: desabilitado, "aria-label": c.r, on: { change: (e) => { obj[c.k] = e.target.checked; } } });
-  if (c.t === "area") return el("textarea", { rows: 3, disabled: desabilitado, maxlength: 4000, "aria-label": c.r, value: obj[c.k] ?? "", on: { input: (e) => { obj[c.k] = e.target.value; } } });
+  if (c.t === "select") return campoSelect(obj, c.k, c.opcoes, { ...comum, vazio: c.obrig ? undefined : "—", aoMudar: c.refaz ? () => { c.refaz(obj); aoRefazer?.(); } : undefined });
+  if (c.t === "bool") return el("input", { type: "checkbox", checked: obj[c.k], disabled: desabilitado, "aria-label": comum.rotulo, on: { change: (e) => { obj[c.k] = e.target.checked; if (c.refaz) { c.refaz(obj); aoRefazer?.(); } } } });
+  if (c.t === "area") return el("textarea", { rows: 3, disabled: desabilitado, maxlength: 4000, "aria-label": comum.rotulo, value: obj[c.k] ?? "", on: { input: (e) => { obj[c.k] = e.target.value; } } });
   return null;
 }
 
-function abrirFormulario(chave, item, aoSalvar) {
+/** Formulário de um cadastro (novo ou edição). aoSalvar(linha gravada | null se excluída). Usado também pela receita
+ * (densidades.js: "Novo instrumento" sem sair da leitura). */
+export function abrirFormulario(chave, item, aoSalvar) {
   const def = CADASTROS[chave];
   const novo = !item.id;
   const editavel = novo || podeEditar(item);
   const dados = structuredClone(item);
   const sistema = { valor: false };
   const msg = el("p", { class: "erro-form", role: "alert" });
+  // Grade dos campos: redesenhada quando um campo com `refaz` muda (instrumentos: os campos dependem do tipo).
+  const grade = el("div", { class: "grade-form" });
+  const desenharGrade = () => preencher(grade, def.campos.filter((c) => !c.quando || c.quando(dados)).map((c) =>
+    el("label", { class: c.largo || c.t === "area" ? "largo" : c.t === "bool" ? "linha" : "" },
+      el("span", {}, prop(c.r, dados), c.obrig ? " *" : "", c.t === "cor" ? ` (${O.unidadeCor()})` : "", chave === "equipamentos" ? info(O.AJUDA_VOLUME[c.k]) : info(c.ajuda)),
+      campo(dados, c, !editavel, desenharGrade),
+      c.dica ? el("small", { text: c.dica }) : null)));
+  desenharGrade();
 
   const d = el("dialog", { class: "formulario" },
     el("form", {
@@ -281,34 +347,35 @@ function abrirFormulario(chave, item, aoSalvar) {
       on: {
         submit: async (e) => {
           e.preventDefault();
-          const falta = def.campos.filter((c) => c.obrig && (dados[c.k] === null || dados[c.k] === undefined || String(dados[c.k]).trim() === ""));
-          if (falta.length) { msg.textContent = `Preencha: ${falta.map((c) => c.r).join(", ")}.`; return; }
-          const registro = Object.fromEntries(def.campos.map((c) => [c.k, typeof dados[c.k] === "string" ? dados[c.k].trim() || null : dados[c.k] ?? null]));
+          const visivel = (c) => !c.quando || c.quando(dados);
+          const falta = def.campos.filter((c) => c.obrig && visivel(c) && (dados[c.k] === null || dados[c.k] === undefined || String(dados[c.k]).trim() === ""));
+          if (falta.length) { msg.textContent = `Preencha: ${falta.map((c) => prop(c.r, dados)).join(", ")}.`; return; }
+          const problema = def.validar?.(dados);
+          if (problema) { msg.textContent = problema; return; }
+          // Campo escondido pelo tipo (ex.: fator num densímetro) vai vazio: não fica valor que a tela não mostra.
+          const registro = Object.fromEntries(def.campos.map((c) => [c.k, !visivel(c) && c.t !== "bool" && c.t !== "select" ? null
+            : typeof dados[c.k] === "string" ? dados[c.k].trim() || null : dados[c.k] ?? null]));
           for (const c of def.campos) if (c.t === "bool") registro[c.k] = Boolean(dados[c.k]);
           let resp;
           if (novo) {
             if (def.catalogo && sessao.admin && sistema.valor) registro.dono = null;
-            resp = await sb.from(chave).insert(registro).select("id");
+            resp = await sb.from(chave).insert(registro).select("*");
           } else {
-            resp = await sb.from(chave).update(registro).eq("id", item.id).select("id");
+            resp = await sb.from(chave).update(registro).eq("id", item.id).select("*");
           }
           if (resp.error) { msg.textContent = mensagemErro(resp.error); return; }
           if (!resp.data?.length) { msg.textContent = "Não foi possível salvar (sem permissão)."; return; }
           esquecerCatalogo(chave);
           d.close();
           avisar("Salvo.");
-          aoSalvar();
+          aoSalvar({ ...registro, ...resp.data[0] });
         },
       },
     },
     el("h3", { text: `${novo ? "Novo" : editavel ? "Editar" : "Ver"} — ${def.titulo}` }),
     !novo && INGREDIENTES.has(chave) ? blocoFonte(fonteDados(item)) : null,
     !editavel ? el("p", { class: "nota", text: "Item do catálogo do sistema: só o admin altera. Para mudar algo, crie um seu." }) : null,
-    el("div", { class: "grade-form" },
-      def.campos.map((c) => el("label", { class: c.largo || c.t === "area" ? "largo" : c.t === "bool" ? "linha" : "" },
-        el("span", {}, c.r, c.obrig ? " *" : "", c.t === "cor" ? ` (${O.unidadeCor()})` : "", chave === "equipamentos" ? info(O.AJUDA_VOLUME[c.k]) : null),
-        campo(dados, c, !editavel),
-        c.dica ? el("small", { text: c.dica }) : null))),
+    grade,
     novo && def.catalogo && sessao.admin
       ? el("label", { class: "linha" }, el("input", { type: "checkbox", on: { change: (e) => { sistema.valor = e.target.checked; } } }), "Catálogo do sistema (todos os usuários veem)")
       : null,
@@ -318,14 +385,16 @@ function abrirFormulario(chave, item, aoSalvar) {
         type: "button", class: "perigo", text: "Excluir",
         on: {
           click: async () => {
-            if (!(await confirmar(`Excluir “${item.nome}”? Receitas que usam este item mantêm a cópia dos dados.`, { ok: "Excluir", perigo: true }))) return;
+            if (!(await confirmar(chave === "instrumentos"
+              ? `Excluir “${item.nome}”? As leituras já lançadas nas receitas mantêm a cópia dos dados. Para só tirar da lista, desmarque “Em uso”.`
+              : `Excluir “${item.nome}”? Receitas que usam este item mantêm a cópia dos dados.`, { ok: "Excluir", perigo: true }))) return;
             const { error, data } = await sb.from(chave).delete().eq("id", item.id).select("id");
             if (error) { msg.textContent = mensagemErro(error); return; }
             if (!data?.length) { msg.textContent = "Não foi possível excluir (sem permissão)."; return; }
             esquecerCatalogo(chave);
             d.close();
             avisar("Excluído.");
-            aoSalvar();
+            aoSalvar(null);
           },
         },
       }) : null,

@@ -6,7 +6,7 @@ import {
   platoDeSg, sgDePlato, platoDeAcucar, abv, utilizacaoTinseth, ibuTinseth, srmMorey, ebcDeSrm,
   lovibondDeSrm, srmDeLovibond, calcularReceita, compararComEstilo, corHexDeSrm, corHexDeMalte, reguaDoEstilo, ajustarParaOG, ajustarParaIBU, lupulosAjustaveis, fatorIsomerizacao, acucarDeSg, sgDeAcucar,
   temperaturaAguaMostura, co2Residual, primingGramas,
-  sgDeBrix, refratometro, corrigirDensimetro,
+  sgDeBrix, refratometro, corrigirDensimetro, corrigirLeitura, consolidarMedicoes, viesInstrumentos, sgDaEscala, chaveInstrumento, TOLERANCIA_PONTOS,
   SAIS, perfilAgua, leituraSulfatoCloreto, etapaSal, separarSaisAntigos, leituraZinco, meqAscorbicoPorG, solucaoZinco, mlDaSolucao, gramasDaSolucao, concentracaoSolucao, SOLUCAO_ZINCO_PADRAO,
   phMostura, classificarMalte, ACIDOS, encaixeEstilo,
 } from "../calculos.js";
@@ -649,4 +649,98 @@ test("inoculação da receita: tipo, sugestão de pacotes, starter e situação"
   assert.equal(lama.lama, true);
   assert.equal(lama.tem_bi, 300);
   assert.deepEqual(lama.itens.map((o) => [o.nome, o.base, o.por_unidade, o.bi]), [["Lama W-34/70", "LAMA", 2, 300]]);
+});
+
+// ---------- Densidades aferidas (20/12/2026) ----------
+const DENS = { id: "d1", nome: "Densímetro de vidro", tipo: "DENSIMETRO", escala: "SG", temp_calibracao_c: 20 };
+const PLATO = { id: "d2", nome: "Densímetro °P", tipo: "DENSIMETRO", escala: "PLATO", temp_calibracao_c: 20 };
+const REFR = { id: "r1", nome: "Refratômetro", tipo: "REFRATOMETRO", escala: "BRIX", fator_brix: 1.04, compensa_temperatura: true };
+const DIG = { id: "g1", nome: "Digital", tipo: "DIGITAL", escala: "SG", compensa_temperatura: true };
+// (compensa_temperatura só vale no digital: o densímetro de vidro sempre recebe a correção)
+
+test("Leitura do densímetro: escala, temperatura da amostra e zero na água", () => {
+  perto(corrigirLeitura({ momento: "OG", leitura: 1.050, inst: DENS }).sg, 1.050, 1e-12, "sem temperatura nem zero: igual");
+  perto(corrigirLeitura({ momento: "OG", leitura: 1.050, temp_c: 30, inst: DENS }).sg, corrigirDensimetro({ sg: 1.05, tempC: 30, calibracaoC: 20 }), 1e-12);
+  const z = corrigirLeitura({ momento: "OG", leitura: 1.050, inst: { ...DENS, leitura_agua: 1.002 } });
+  perto(z.sg, 1.048, 1e-9, "lê 1,002 na água: desconta 2 pontos");
+  assert.deepEqual(z.passos.map((p) => p.k), ["zero"]);
+  const p = corrigirLeitura({ momento: "OG", leitura: 12.4, inst: PLATO });
+  perto(p.sg, sgDePlato(12.4), 1e-12, "°P → SG");
+  perto(corrigirLeitura({ momento: "OG", leitura: 12.4, inst: { ...PLATO, leitura_agua: 0.4 } }).sg, sgDePlato(12.4) - (sgDePlato(0.4) - 1), 1e-9, "zero em °P");
+  perto(corrigirLeitura({ momento: "OG", leitura: 1.050, temp_c: 35, inst: DIG }).sg, 1.050, 1e-12, "digital compensa: sem correção");
+  assert.equal(corrigirLeitura({ momento: "OG", leitura: null, inst: DENS }).sg, null);
+  assert.equal(corrigirLeitura({ momento: "OG", leitura: "", inst: DENS }).sg, null);
+  perto(sgDaEscala(10, "BRIX"), sgDePlato(10), 1e-12);
+});
+
+test("Leitura do refratômetro: mosto pelo fator e cerveja com álcool por Terrill", () => {
+  const og = corrigirLeitura({ momento: "OG", leitura: 13, inst: REFR });
+  perto(og.sg, sgDeBrix(13, 1.04), 1e-12);
+  assert.equal(og.brix, 13);
+  const comZero = corrigirLeitura({ momento: "OG", leitura: 13.2, inst: { ...REFR, leitura_agua: 0.2 } });
+  perto(comZero.sg, og.sg, 1e-12, "zero de 0,2 °Brix descontado");
+  const fg = corrigirLeitura({ momento: "FG", leitura: 6.5, inst: REFR }, { ogRef: { brix: 13 } });
+  perto(fg.sg, refratometro({ brixInicial: 13, brixFinal: 6.5, fator: 1.04 }).fg, 1e-12, "FG com a OG do mesmo refratômetro");
+  assert.ok(fg.sg < sgDeBrix(6.5, 1.04) - 0.01, "o álcool faz o °Brix ler alto: a correção baixa muito");
+  const pelaSg = corrigirLeitura({ momento: "FG", leitura: 6.5, inst: REFR }, { ogRef: { sg: og.sg, fonte: "CONSENSO" } });
+  perto(pelaSg.sg, fg.sg, 1e-6, "OG em SG convertida pelo fator = mesmo resultado");
+  assert.equal(pelaSg.passos.at(-1).fonte, "CONSENSO");
+  const sem = corrigirLeitura({ momento: "FG", leitura: 6.5, inst: REFR });
+  assert.equal(sem.aviso, "SEM_OG", "sem OG nenhuma: avisa");
+});
+
+test("Lote com várias leituras: mediana por momento, fora da tolerância, ignoradas e refratômetro com a própria OG", () => {
+  const med = [
+    { momento: "OG", leitura: 1.052, inst: DENS },
+    { momento: "OG", leitura: 1.051, inst: DIG },
+    { momento: "OG", leitura: 1.058, inst: { ...DENS, id: "d3", nome: "Quebrado" } },
+    { momento: "OG", leitura: 13, inst: REFR },
+    { momento: "OG", leitura: 1.070, inst: DIG, ignorar: true },
+    { momento: "DURANTE", data: "2026-12-22", leitura: 1.030, inst: DENS },
+    { momento: "DURANTE", data: "2026-12-24", leitura: 1.015, inst: DENS },
+    { momento: "FG", leitura: 1.011, inst: DENS },
+    { momento: "FG", leitura: 6.5, inst: REFR },
+  ];
+  const c = consolidarMedicoes(med, { ogPlanejada: 1.050 });
+  const sgs = [1.052, 1.051, 1.058, sgDeBrix(13, 1.04)].sort();
+  perto(c.og.valor, (sgs[1] + sgs[2]) / 2, 1e-12, "OG = mediana das 4 válidas (a ignorada fica fora)");
+  assert.equal(c.og.n, 4);
+  assert.ok(c.leituras[2].fora, "1,058 está a mais de 2 pontos: fora");
+  assert.ok(!c.leituras[0].fora && !c.leituras[4].fora, "a ignorada não é marcada fora");
+  assert.equal(c.durante.length, 2);
+  assert.deepEqual(c.durante.map((d) => d.data), ["2026-12-22", "2026-12-24"]);
+  perto(c.leituras[8].sg, refratometro({ brixInicial: 13, brixFinal: 6.5, fator: 1.04 }).fg, 1e-12, "FG do refratômetro com a OG dele");
+  perto(c.fg.valor, (1.011 + c.leituras[8].sg) / 2, 1e-12);
+  assert.ok(c.fg.n === 2 && c.fg.diverge === (c.fg.dispersao_pontos > TOLERANCIA_PONTOS));
+  perto(c.abv_pct, abv(c.og.valor, c.fg.valor).abv_pct, 1e-12);
+  assert.ok(c.atenuacao_pct > 60 && c.atenuacao_pct < 90);
+  // Sem leitura de OG: o refratômetro usa a OG planejada.
+  const s = consolidarMedicoes([{ momento: "FG", leitura: 6.5, inst: REFR }], { ogPlanejada: 1.050 });
+  assert.equal(s.leituras[0].passos.at(-1).fonte, "PLANEJADA");
+  assert.equal(consolidarMedicoes([]).og.valor, null);
+  assert.equal(consolidarMedicoes(null).abv_pct, null);
+});
+
+test("Viés dos instrumentos nos lotes e fator sugerido do refratômetro", () => {
+  // Densímetro que lê 2 pontos acima do digital; refratômetro de fator real 1,02 cadastrado com 1,04.
+  const lote = (ogReal, k, vies = 0.002) => ({ receita_id: `r${k}`, og_planejada: ogReal, medicoes: [
+    { momento: "OG", leitura: ogReal + vies, inst: DENS },
+    { momento: "OG", leitura: ogReal, inst: DIG },
+    { momento: "OG", leitura: platoDeSg(ogReal) * 1.02, inst: REFR },
+  ] });
+  const v = viesInstrumentos([lote(1.048, 1), lote(1.055, 2), lote(1.062, 3), { medicoes: [{ momento: "OG", leitura: 1.05, inst: DENS }] }]);
+  const d = v.find((x) => x.chave === "d1");
+  assert.equal(d.n, 3);
+  assert.ok(d.media_pontos > 1.5 && d.media_pontos < 3, `densímetro lê alto (${d.media_pontos})`);
+  const r = viesInstrumentos([lote(1.048, 1, 0), lote(1.055, 2, 0), lote(1.062, 3, 0)]).find((x) => x.chave === "r1");
+  perto(r.fator_sugerido, 1.02, 0.002, "fator observado");
+  assert.equal(r.n_fator, 3);
+  // Leitura "fora" num lote não entra na referência dos outros (mas ela mesma é comparada).
+  const comFora = (k) => { const l = lote(1.048 + k * 0.007, k, 0); l.medicoes.push({ momento: "OG", leitura: 1.058 + k * 0.007, inst: { tipo: "DENSIMETRO", nome: "Torto" } }); return l; };
+  const semX = viesInstrumentos([lote(1.055, 1, 0), lote(1.062, 2, 0)]).find((x) => x.chave === "g1");
+  const comX = viesInstrumentos([comFora(1), comFora(2)]);
+  perto(comX.find((x) => x.chave === "g1").media_pontos, semX.media_pontos, 1e-9, "a leitura fora não mexe no viés do digital");
+  assert.ok(comX.find((x) => x.chave === "DENSIMETRO|torto").media_pontos > 8, "o instrumento que erra aparece");
+  assert.equal(chaveInstrumento({ tipo: "DENSIMETRO", nome: " Vidro " }), "DENSIMETRO|vidro", "genérico pelo tipo + nome");
+  assert.deepEqual(viesInstrumentos([]), []);
 });
