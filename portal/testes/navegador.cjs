@@ -347,7 +347,7 @@ const erros = [];
     "formulário do malte mostra a fonte dos dados e o link da ficha");
   await pagina.click('dialog button:has-text("Fechar")');
   const fontes = await pagina.evaluate(async () => {
-    const m = await import("./fontes.js?v=20261220e");
+    const m = await import("./fontes.js?v=20261220f");
     return [
       { extras: { fonte: "beer-analytics.com, CC BY-SA 4.0 (via Brewtarget)" } },
       { extras: { fonte: "fontes públicas (via Brewtarget)" } },
@@ -631,7 +631,7 @@ const erros = [];
 
   // Confere o painel com o calculos.js
   const esperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261220e");
+    const m = await import("./calculos.js?v=20261220f");
     return m.calcularReceita({
       volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3, absorcao_grao_l_kg: 1, relacao_agua_grao_l_kg: 3, perda_tina_l: 0,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }],
@@ -704,7 +704,7 @@ const erros = [];
   const textoPainel = await pagina.textContent(".painel-lote");
   const textoAgua = await pagina.textContent("section:has(h3:text('Água'))");
   const esperadoAgua = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261220e");
+    const m = await import("./calculos.js?v=20261220f");
     const litros = (rot) => Number(document.querySelector(".painel-lote").textContent.match(new RegExp(rot + "[^0-9]*?([0-9]+,[0-9]) L"))[1].replace(",", "."));
     const o = { sulfato_ppm: 10, cloreto_ppm: 15 };
     const mostura = m.perfilAgua({ origem: o, sais: [{ sal: "GESSO", gramas: 6 }], litros: litros("Água da mostura") }).ions;
@@ -726,7 +726,7 @@ const erros = [];
   await qtd.fill("5,3");
   await pagina.waitForSelector('.vital [data-metrica="og"] .vital-delta.visivel');
   const esperado53 = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261220e");
+    const m = await import("./calculos.js?v=20261220f");
     const f = (kg) => m.calcularReceita({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: kg, etapa: "MOSTURA" }] }).og;
     return Number(f(5.3).toFixed(3)) - Number(f(4.8).toFixed(3));
@@ -836,7 +836,7 @@ const erros = [];
   await pagina.click('dialog.alvo button:has-text("Aplicar")');
   const kgOG = Number((await qtd.inputValue()).replace(",", "."));
   const kgEsperado = await pagina.evaluate(async () => {
-    const m = await import("./calculos.js?v=20261220e");
+    const m = await import("./calculos.js?v=20261220f");
     return m.ajustarParaOG({ volume_lote_l: 23, perda_panela_l: 2, eficiencia_pct: 72, fervura_min: 60, evaporacao_l_h: 3,
       fermentaveis: [{ tipo: "GRAO", rendimento_pct: 81, umidade_pct: 4, cor_srm: 1.8, fermentavel_pct: 100, quantidade_kg: 4.8, etapa: "MOSTURA" }] }, 1.047).quantidades[0];
   });
@@ -3367,7 +3367,7 @@ const erros = [];
     const base = { dono: USUARIO.id, compensa_temperatura: false, leitura_agua: null, fator_brix: null, temp_calibracao_c: null, ativo: true, notas: null, extras: {}, criado_em: agora, atualizado_em: agora };
     db.instrumentos.push(
       { ...base, id: "ins-vidro", nome: "Densímetro de vidro", tipo: "DENSIMETRO", escala: "SG", temp_calibracao_c: 20, leitura_agua: 1.002 },
-      { ...base, id: "ins-refr", nome: "Refratômetro ATC", tipo: "REFRATOMETRO", escala: "BRIX", fator_brix: 1.04 });
+      { ...base, id: "ins-refr", nome: "Refratômetro ATC", tipo: "REFRATOMETRO", escala: "SG", fator_brix: 1.04 });   // lido na escala de densidade
     await cel.setViewportSize({ width: 390, height: 844 });
     await cel.evaluate(() => { window.GaliaTema.aplicar("pilsen"); window.GaliaTema.aplicarLayout("clean"); location.hash = "#/receitas"; });
     await cel.reload();                       // o catálogo do editor fica em memória: recarregar para ler os instrumentos
@@ -3405,16 +3405,30 @@ const erros = [];
     await cel.screenshot({ path: `${SAIDA}/p7p2-clean-densidades-janela-390.png` });
     await tocar(`${jan} .item-pronto`);
     await cel.waitForTimeout(150);
-    const l2 = await lancar("12,9");
+    const l2 = await lancar("1052");
     verificar(l2.momento === "OG" && l2.inst === "Refratômetro ATC" && l2.conta.includes("÷ 1,040"),
       `densidades: o + seguinte repete a OG no próximo instrumento e o refratômetro usa o fator (${JSON.stringify(l2)})`);
+    const rotRefr = await cel.textContent(`${jan} .dens-leitura > span`);
+    verificar(rotRefr === "Leitura (densidade)"
+      && /Escala de densidade do refratômetro 1,052 = 12,\d °Brix/.test(l2.conta),
+      `densidades: refratômetro lido na escala de densidade (1,052 → °Brix → fator: ${rotRefr}; ${l2.conta})`);
+    await cel.screenshot({ path: `${SAIDA}/p7p2b-clean-densidades-refratometro-densidade-390.png` });
+    // Cadastro de refratômetro: escala de densidade (padrão) ou °Brix.
+    await tocar(`${jan} button[aria-label="Cadastrar instrumento"]`);
+    await cel.waitForSelector("dialog.formulario[open]");
+    const escRefr = await cel.evaluate(() => { const s = document.querySelector('dialog.formulario[open] select[aria-label="Escala em que você lê"]'); return s ? { valor: s.value, opcoes: [...s.options].map((o) => o.textContent) } : null; });
+    verificar(escRefr?.valor === "SG" && JSON.stringify(escRefr.opcoes) === JSON.stringify(["Densidade (1,050)", "°Brix"]),
+      `densidades: cadastro do refratômetro com a escala de densidade (padrão) ou °Brix (${JSON.stringify(escRefr)})`);
+    await cel.screenshot({ path: `${SAIDA}/p7p6b-clean-cadastro-refratometro-390.png` });
+    await cel.keyboard.press("Escape");
+    await cel.waitForSelector("dialog.formulario", { state: "detached" });
     await tocar(`${jan} .item-pronto`);
     await cel.waitForTimeout(150);
     const l3 = await lancar("1014");
     verificar(l3.momento === "FG" && l3.inst === "Densímetro de vidro", `densidades: com a OG lida em todos, o + passa para a FG (${JSON.stringify(l3)})`);
     await tocar(`${jan} .item-pronto`);
     await cel.waitForTimeout(150);
-    const l4 = await lancar("6,4");
+    const l4 = await lancar("1025");
     verificar(l4.momento === "FG" && /álcool|Terrill/i.test(l4.conta), `densidades: FG do refratômetro corrigida pelo álcool com a OG dele (${l4.conta})`);
     await tocar(`${jan} .item-pronto`);
     await cel.waitForTimeout(200);

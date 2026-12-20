@@ -10,14 +10,14 @@
 // "durante"; a lista; a janela da leitura com a conta passo a passo; e "Seus instrumentos": o viés de cada um contra os
 // outros nos seus lotes, com o fator do refratômetro sugerido.
 // Leituras em receitas.extras.medicoes (o salvar_receita já grava o extras). Texto do usuário só por textContent.
-import { el, svg, preencher, numeroBR, avisar, campoNumero, campoTexto, editarCampo, info, carregando, mensagemErro } from "./ui.js?v=20261220e";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220e";
-import { FAIXAS_LUGAR } from "./faixas.js?v=20261220e";
-import { sb, sessao, preferencias, salvarPreferencias } from "./estado.js?v=20261220e";
-import { consolidarMedicoes, viesInstrumentos, chaveInstrumento, TOLERANCIA_PONTOS, FATOR_REFRATOMETRO_PADRAO, sgDePlato } from "./calculos.js?v=20261220e";
-import { abrirFormulario, esquecerCatalogo, resumoInstrumento } from "./cadastros.js?v=20261220e";
-import { icone } from "./icones.js?v=20261220e";
-import * as O from "./opcoes.js?v=20261220e";
+import { el, svg, preencher, numeroBR, avisar, campoNumero, campoTexto, editarCampo, info, carregando, mensagemErro } from "./ui.js?v=20261220f";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220f";
+import { FAIXAS_LUGAR } from "./faixas.js?v=20261220f";
+import { sb, sessao, preferencias, salvarPreferencias } from "./estado.js?v=20261220f";
+import { consolidarMedicoes, viesInstrumentos, chaveInstrumento, TOLERANCIA_PONTOS, FATOR_REFRATOMETRO_PADRAO, sgDePlato } from "./calculos.js?v=20261220f";
+import { abrirFormulario, esquecerCatalogo, resumoInstrumento } from "./cadastros.js?v=20261220f";
+import { icone } from "./icones.js?v=20261220f";
+import * as O from "./opcoes.js?v=20261220f";
 
 const n3 = (v) => numeroBR(v, 3);
 const n4 = (v) => numeroBR(v, 4);
@@ -32,7 +32,9 @@ const NOME_TIPO = Object.fromEntries(O.TIPO_INSTRUMENTO);
 /** Instrumentos sem cadastro, para lançar sem cadastrar antes (o refratômetro usa o fator das Ferramentas). */
 const genericos = () => [
   { gid: "DENSIMETRO", nome: "Densímetro", tipo: "DENSIMETRO", escala: "SG", temp_calibracao_c: Number(preferencias.calibracao_densimetro_c) || 20 },
-  { gid: "REFRATOMETRO", nome: "Refratômetro", tipo: "REFRATOMETRO", escala: "BRIX", compensa_temperatura: true, fator_brix: Number(preferencias.fator_refratometro) || FATOR_REFRATOMETRO_PADRAO },
+  // Refratômetro sem cadastro: na escala de DENSIDADE (20/12/2026, pedido do responsável); o de °Brix fica como opção.
+  { gid: "REFRATOMETRO", nome: "Refratômetro", tipo: "REFRATOMETRO", escala: "SG", compensa_temperatura: true, fator_brix: Number(preferencias.fator_refratometro) || FATOR_REFRATOMETRO_PADRAO },
+  { gid: "REFRATOMETRO_BRIX", nome: "Refratômetro em °Brix", tipo: "REFRATOMETRO", escala: "BRIX", compensa_temperatura: true, fator_brix: Number(preferencias.fator_refratometro) || FATOR_REFRATOMETRO_PADRAO },
   { gid: "DIGITAL", nome: "Densímetro digital", tipo: "DIGITAL", escala: "SG", compensa_temperatura: true },
 ];
 const numOuNulo = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -40,7 +42,7 @@ const numOuNulo = (v) => (v === null || v === undefined || v === "" || !Number.i
 function copiaInstrumento(i) {
   return {
     id: i.id ?? null, nome: String(i.nome ?? "").trim() || NOME_TIPO[i.tipo] || "Instrumento", tipo: i.tipo ?? "DENSIMETRO",
-    escala: i.tipo === "REFRATOMETRO" ? "BRIX" : i.escala ?? "SG", temp_calibracao_c: numOuNulo(i.temp_calibracao_c),
+    escala: i.tipo === "REFRATOMETRO" ? (i.escala === "SG" ? "SG" : "BRIX") : i.escala ?? "SG", temp_calibracao_c: numOuNulo(i.temp_calibracao_c),
     compensa_temperatura: Boolean(i.compensa_temperatura), leitura_agua: numOuNulo(i.leitura_agua), fator_brix: numOuNulo(i.fator_brix),
   };
 }
@@ -72,6 +74,8 @@ export function textoPassos(m, c) {
   const linhas = [];
   for (const p of c.passos ?? []) {
     if (p.k === "escala") linhas.push(`${textoLeitura(m)} = ${n4(p.sg)}`);
+    else if (p.k === "escala_refr") linhas.push(`Escala de densidade do refratômetro ${n3(p.sg_lida)} = ${numeroBR(p.brix, 1)} °Brix`);
+    else if (p.k === "zero" && m.inst?.tipo === "REFRATOMETRO" && m.inst?.escala === "SG") linhas.push(`Zero na água ${n3(p.zero)} (${numeroBR(p.zero_brix, 1)} °Brix): ${numeroBR(p.brix_lido, 1)} − ${numeroBR(p.zero_brix, 1)} = ${numeroBR(p.brix, 1)} °Brix`);
     else if (p.k === "temperatura") linhas.push(`Amostra a ${numeroBR(p.temp_c, 1).replace(/,0$/, "")} °C (calibrado a ${numeroBR(p.calibracao_c, 1).replace(/,0$/, "")} °C): ${p.delta >= 0 ? "+" : "−"}${n4(Math.abs(p.delta))}`);
     else if (p.k === "zero" && m.inst?.tipo === "REFRATOMETRO") linhas.push(`Zero na água ${numeroBR(p.zero, 1)}: ${numeroBR(m.leitura, 1)} − ${numeroBR(p.zero, 1)} = ${numeroBR(p.brix, 1)} °Brix`);
     else if (p.k === "zero") linhas.push(`Zero na água ${p.escala === "SG" ? n3(p.zero) : `${numeroBR(p.zero, 1)} ${O.UNIDADE_ESCALA[p.escala]}`}: ${p.delta >= 0 ? "+" : "−"}${n4(Math.abs(p.delta))}`);
@@ -400,11 +404,11 @@ export function secaoDensidades({ r, cat, leitura, mudou, acao, tituloSecao, aoR
     // Instrumento: os do cadastro (em uso), os sem cadastro, a cópia antiga se não estiver na lista; e "Novo".
     function seletorInstrumento() {
       const ativos = cat.instrumentos.filter((i) => i.ativo !== false || String(i.id) === String(m.inst?.id));
-      const atual = m.inst?.id ? `i:${m.inst.id}` : `g:${m.inst?.tipo}|${m.inst?.nome}`;
+      const atual = m.inst?.id ? `i:${m.inst.id}` : `g:${m.inst?.tipo}|${m.inst?.nome}|${m.inst?.escala}`;
       const gen = genericos();
       const opcoes = [
         ...ativos.map((i) => [`i:${i.id}`, i.nome, i]),
-        ...gen.map((i) => [`g:${i.tipo}|${i.nome}`, `${i.nome} (sem cadastro)`, i]),
+        ...gen.map((i) => [`g:${i.tipo}|${i.nome}|${i.escala}`, `${i.nome} (sem cadastro)`, i]),
       ];
       if (!opcoes.some(([v]) => v === atual)) opcoes.unshift([atual, `${m.inst?.nome ?? "Instrumento"} (da leitura)`, m.inst]);
       const s = el("select", { "aria-label": "Instrumento", disabled: des,
@@ -427,17 +431,24 @@ export function secaoDensidades({ r, cat, leitura, mudou, acao, tituloSecao, aoR
       const inst = m.inst ?? {};
       const doCadastro = inst.id ? cat.instrumentos.find((i) => String(i.id) === String(inst.id)) : null;
       const desatualizada = doCadastro && !mesmaCopia(copiaInstrumento(doCadastro), inst);
+      const alvoMomento = () => (m.momento === "FG" ? res?.fg : m.momento === "DURANTE" ? (res?.og + res?.fg) / 2 : res?.og);
+      // °Brix esperado: no mosto, °P × fator (refratômetro); com álcool o refratômetro lê bem acima do °P (aprox.
+      // metade da queda). Densímetro em °P/°Brix: o próprio °P.
+      const brixEsperado = () => {
+        const alvo = alvoMomento();
+        if (!(alvo > 1)) return null;
+        const fator = inst.fator_brix || FATOR_REFRATOMETRO_PADRAO;
+        const p = (x) => { let lo = 0; let hi = 40; for (let k = 0; k < 40; k++) { const md = (lo + hi) / 2; if (sgDePlato(md) < x) lo = md; else hi = md; } return lo; };
+        const pOg = p(res.og);
+        return (m.momento === "OG" ? pOg : pOg - (pOg - p(alvo)) * 0.55) * (inst.tipo === "REFRATOMETRO" ? fator : 1);
+      };
       const faixa = inst.escala === "SG"
-        ? { ...FAIXAS_LUGAR.sg, inicial: () => Number((m.momento === "FG" ? res?.fg : m.momento === "DURANTE" ? (res?.og + res?.fg) / 2 : res?.og)?.toFixed(3)) || 1.05 }
-        : { ...FAIXAS_LUGAR.brix, inicial: () => {
-          const alvo = m.momento === "FG" ? res?.fg : m.momento === "DURANTE" ? (res?.og + res?.fg) / 2 : res?.og;
-          if (!(alvo > 1)) return 12;
-          // °Brix esperado: no mosto, °P × fator; com álcool o refratômetro lê bem acima do °P (aprox. metade da queda).
-          const fator = inst.fator_brix || FATOR_REFRATOMETRO_PADRAO;
-          const p = (x) => { let lo = 0; let hi = 40; for (let k = 0; k < 40; k++) { const md = (lo + hi) / 2; if (sgDePlato(md) < x) lo = md; else hi = md; } return lo; };
-          const pOg = p(res.og);
-          return Number(((m.momento === "OG" ? pOg : pOg - (pOg - p(alvo)) * 0.55) * (inst.tipo === "REFRATOMETRO" ? fator : 1)).toFixed(1));
-        } };
+        ? { ...FAIXAS_LUGAR.sg, inicial: () => {
+          // Refratômetro na escala de densidade: o que ele mostra = °Brix esperado passado a densidade (sacarose).
+          if (inst.tipo === "REFRATOMETRO") { const b = brixEsperado(); return b === null ? 1.05 : Number(sgDePlato(b).toFixed(3)); }
+          return Number(alvoMomento()?.toFixed(3)) || 1.05;
+        } }
+        : { ...FAIXAS_LUGAR.brix, inicial: () => { const b = brixEsperado(); return b === null ? 12 : Number(b.toFixed(1)); } };
       const campoLeitura = campoNumero(m, "leitura", {
         casas: casasLeitura(inst), aoMudar, desabilitado: des, rotulo: `Leitura${unidade(inst) ? ` (${unidade(inst)})` : ""}`, roleta: faixa,
         placeholder: inst.escala === "SG" ? "1,050" : "12,5", unidade: unidade(inst),
@@ -468,7 +479,7 @@ export function secaoDensidades({ r, cat, leitura, mudou, acao, tituloSecao, aoR
         desatualizada && !des ? el("p", { class: "dens-desatualizada" }, "O cadastro deste instrumento mudou depois desta leitura.",
           el("button", { type: "button", class: "secundario pequeno", text: "Usar a calibração atual", on: { click: () => { m.inst = copiaInstrumento(doCadastro); montar(); aoMudar(); } } })) : null,
         el("div", { class: "dens-grade" },
-          el("label", { class: "dens-leitura" }, el("span", {}, m.inst?.tipo === "REFRATOMETRO" ? "Leitura (°Brix)" : `Leitura${unidade(inst) ? ` (${unidade(inst)})` : ""}`), campoLeitura),
+          el("label", { class: "dens-leitura" }, el("span", {}, `Leitura (${unidade(inst) || "densidade"})`), campoLeitura),
           usaTemp ? el("label", {}, el("span", {}, "Temp. da amostra (°C)", info("Densímetro de vidro lê certo só na temperatura de calibração. Informe a temperatura da amostra na hora da leitura: a correção é feita.")),
             campoNumero(m, "temp_c", { casas: 1, aoMudar, desabilitado: des, rotulo: "Temperatura da amostra (°C)", roleta: FAIXAS_LUGAR.temp_amostra, placeholder: String(inst.temp_calibracao_c ?? 20).replace(".", ",") })) : null,
           el("label", {}, el("span", {}, "Data"), dataCampo)),

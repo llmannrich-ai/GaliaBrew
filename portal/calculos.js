@@ -219,7 +219,8 @@ export const chaveInstrumento = (inst) => (inst?.id ? String(inst.id) : `${inst?
 /**
  * Uma leitura → SG corrigida, com os passos da conta (a tela mostra o que foi feito com o número lido).
  * Densímetro/digital: escala → SG; temperatura da amostra (se o aparelho não compensa: correção usual para a
- * temperatura de calibração, nula = 20 °C); menos o zero na água. Refratômetro: °Brix − zero; no mosto ÷ fator → °P →
+ * temperatura de calibração, nula = 20 °C); menos o zero na água. Refratômetro: °Brix (lido em °Brix, ou na escala de
+ * densidade do aparelho e voltado a °Brix pela sacarose) − zero; no mosto ÷ fator → °P →
  * SG; com álcool (DURANTE/FG) a cúbica de Terrill, que precisa do °Brix da OG: `ogRef` = { brix } lido no mesmo
  * refratômetro ou { sg, fonte } (resultado da OG ou planejada), convertido em °Brix pelo fator.
  * Devolve { sg, brix (refratômetro, já sem o zero), passos: [{ k, ... }], aviso }.
@@ -232,8 +233,14 @@ export function corrigirLeitura(m, { ogRef = null } = {}) {
   const zero = num(inst.leitura_agua, null);
   if (inst.tipo === "REFRATOMETRO") {
     const fator = num(inst.fator_brix, 0) > 0 ? Number(inst.fator_brix) : FATOR_REFRATOMETRO_PADRAO;
-    const brix = zero !== null ? v - zero : v;
-    if (zero) passos.push({ k: "zero", zero, brix });
+    // Refratômetro de escala dupla lido na escala de DENSIDADE (20/12/2026): essa escala é o °Brix do aparelho
+    // passado a densidade pela tabela da sacarose (°Brix = °P da sacarose); volta ao °Brix e segue a mesma conta.
+    const emSg = inst.escala === "SG";
+    const lido = emSg ? platoDeSg(v) : v;
+    if (emSg) passos.push({ k: "escala_refr", sg_lida: v, brix: lido });
+    const zeroBrix = zero === null ? null : emSg ? platoDeSg(zero) : zero;
+    const brix = zeroBrix !== null ? lido - zeroBrix : lido;
+    if (zeroBrix) passos.push({ k: "zero", zero, zero_brix: zeroBrix, brix_lido: lido, brix });
     const sgMosto = sgDePlato(brix / fator);
     if (m.momento !== "DURANTE" && m.momento !== "FG") {
       passos.push({ k: "fator", fator, plato: brix / fator, sg: sgMosto });

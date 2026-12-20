@@ -235,7 +235,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   Cache do Pages: 10 min; o `?v=` resolve os scripts. Depois de publicar: Supabase → Authentication → URL
   Configuration → Site URL e Redirect URLs = esse endereço (senão convite/recuperação de senha volta para localhost).
 - iPhone: manifest.webmanifest + apple-touch-icon (`icones/`, desenho próprio) → "Adicionar à Tela de Início" abre
-  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261220e.
+  como app; topo respeita a área do entalhe (safe-area). Versão dos scripts: 20261220f.
 - Menu lateral (`menu.js`, 23/11/2026, substituiu o menu horizontal): sempre escuro (café + cobre no Clássico/Adega; cada tema tem o seu menu escuro);
   ícones do `icones.js`, copo da marca do `vital.js` e ilustração do responsável no pé (ver "Arte do pé do menu"). ≥ 1181 px: completo, botão "Recolher" deixa só ícones (`preferencias.menu_recolhido`).
   960–1180 px: só ícones automaticamente (classe `compacto`; o editor precisa da largura). ≤ 959 px: `barra-movel` escura
@@ -848,7 +848,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   responsável). 1ª publicação assim: PR #3 (editor novo, celular, arte), 22/11/2026.
 - Pendente na proteção da `main`: marcar o teste "Cálculos e versões" como obrigatório e "Require branches to be up
   to date" (Settings → Branches → Edit). Sem isso, o GitHub não barra PR desatualizado.
-- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0015 aplicadas.
+- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0016 aplicadas.
 - A conexão MCP do Supabase precisa estar na org "Versa" (o coletor de notas está em outra org).
 - Pendente do responsável: (opcional) SMTP próprio para recuperação de senha dos amigos; (opcional) repositório privado (aí o Pages exige plano pago),
   desligar a extensão http no painel.
@@ -1232,5 +1232,14 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   "Seus instrumentos ›" = viés de cada um nos seus lotes e "Usar <fator>" no refratômetro (grava no cadastro).
   Cadastros → Instrumentos (campos conforme o tipo; "Novo" também de dentro da janela da leitura).
 - Relatório em PDF: seção "Densidades aferidas" (resultado, tabela das leituras e a conta de cada uma, `textoPassos`).
+- Refratômetro na ESCALA DE DENSIDADE (0016, aplicada em 20/12/2026, pedido do responsável: "coloque a escala de densidade
+  no lugar da escala de Brix"): refratômetro aceita escala SG (padrão) ou BRIX (constraint `instrumentos_refratometro_escala`;
+  °P só densímetro). A escala de densidade do aparelho = °Brix passado a SG pela sacarose: `corrigirLeitura` volta ao
+  °Brix (`platoDeSg`, passo `escala_refr`; zero na água também em SG, 0,99-1,01) e segue igual (fator, Terrill, viés,
+  fator sugerido). Sem cadastro: "Refratômetro" (densidade) e "Refratômetro em °Brix". Cadastro: "Escala em que você lê"
+  (`ESCALA_REFRATOMETRO`); o formulário aceita `opcoes`/`ajuda` como função. Janela: "Leitura (densidade)" e roleta no
+  SG que o visor deve mostrar (°Brix esperado → SG). Leituras antigas (cópia em °Brix) não mudam. Teste da 0016: 4 ok no
+  banco (md5 igual ao arquivo); advisors sem aviso novo. Capturas `p7p2b` (leitura) e `p7p6b` (cadastro). A ferramenta
+  Refratômetro (Ferramentas) continua em °Brix.
 - Testes: calculos (4 novos) e navegador (bloco "densidades:", Clean 390/320 px). Capturas `p7p-clean-densidades-390`,
   `p7p2` (janela), `p7p3` (seus instrumentos), `p7p4` (320 px), `p7p5` (janela 320), `p7p6` (cadastro 320).

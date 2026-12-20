@@ -689,6 +689,27 @@ test("Leitura do refratômetro: mosto pelo fator e cerveja com álcool por Terri
   assert.equal(sem.aviso, "SEM_OG", "sem OG nenhuma: avisa");
 });
 
+test("Refratômetro lido na escala de densidade: volta ao °Brix (sacarose) e segue a mesma conta", () => {
+  const REFR_SG = { ...REFR, id: "r2", escala: "SG" };
+  const sgDe13 = sgDePlato(13);                                  // o que o visor de densidade mostra com 13 °Brix
+  const og = corrigirLeitura({ momento: "OG", leitura: sgDe13, inst: REFR_SG });
+  perto(og.brix, 13, 1e-6, "1,05x na escala de densidade = 13 °Brix");
+  perto(og.sg, corrigirLeitura({ momento: "OG", leitura: 13, inst: REFR }).sg, 1e-9, "mesmo resultado da leitura em °Brix");
+  assert.deepEqual(og.passos.map((p) => p.k), ["escala_refr", "fator"]);
+  assert.ok(og.sg < sgDe13, "o fator baixa a densidade do visor (°Brix lê acima do °P)");
+  const z = corrigirLeitura({ momento: "OG", leitura: sgDePlato(13.2), inst: { ...REFR_SG, leitura_agua: sgDePlato(0.2) } });
+  perto(z.brix, 13, 1e-6, "zero na água em densidade descontado em °Brix");
+  const fg = corrigirLeitura({ momento: "FG", leitura: sgDePlato(6.5), inst: REFR_SG }, { ogRef: { brix: og.brix } });
+  perto(fg.sg, refratometro({ brixInicial: 13, brixFinal: 6.5, fator: 1.04 }).fg, 1e-6, "FG com álcool (Terrill) igual à de °Brix");
+  // No lote: OG e FG no mesmo refratômetro em densidade, a FG usa a OG lida nele.
+  const c = consolidarMedicoes([
+    { momento: "OG", leitura: sgDe13, inst: REFR_SG },
+    { momento: "FG", leitura: sgDePlato(6.5), inst: REFR_SG },
+  ]);
+  perto(c.fg.valor, fg.sg, 1e-6);
+  assert.equal(c.leituras[1].passos.at(-1).fonte, "MESMO");
+});
+
 test("Lote com várias leituras: mediana por momento, fora da tolerância, ignoradas e refratômetro com a própria OG", () => {
   const med = [
     { momento: "OG", leitura: 1.052, inst: DENS },

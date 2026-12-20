@@ -1,6 +1,6 @@
 // opcoes.js — listas de valores (iguais aos CHECK do banco) e conversão de cor para a tela.
-import { preferencias } from "./estado.js?v=20261220e";
-import { ebcDeSrm, srmDeEbc, LEVEDURA_PADRAO } from "./calculos.js?v=20261220e";
+import { preferencias } from "./estado.js?v=20261220f";
+import { ebcDeSrm, srmDeEbc, LEVEDURA_PADRAO } from "./calculos.js?v=20261220f";
 
 export const TIPO_FERMENTAVEL = [
   ["GRAO", "Grão / malte"], ["EXTRATO", "Extrato líquido"], ["EXTRATO_SECO", "Extrato seco"], ["ACUCAR", "Açúcar"],
@@ -121,6 +121,8 @@ export const CO2_TIPICO = [
 export const TIPO_INSTRUMENTO = [["DENSIMETRO", "Densímetro de vidro"], ["DIGITAL", "Densímetro digital"], ["REFRATOMETRO", "Refratômetro"]];
 export const ESCALA_INSTRUMENTO = [["SG", "Densidade (1,050)"], ["PLATO", "°Plato"], ["BRIX", "°Brix"]];
 export const UNIDADE_ESCALA = { SG: "", PLATO: "°P", BRIX: "°Brix" };
+/** Refratômetro: lido na escala de densidade (padrão desde 20/12/2026) ou em °Brix. */
+export const ESCALA_REFRATOMETRO = [["SG", "Densidade (1,050)"], ["BRIX", "°Brix"]];
 export const MOMENTO_MEDICAO = [["OG", "OG"], ["DURANTE", "Durante"], ["FG", "FG"]];
 export const MOMENTO_LONGO = { OG: "OG · início da fermentação", DURANTE: "Durante a fermentação", FG: "FG · final" };
 export const ICONE_INSTRUMENTO = { DENSIMETRO: "densimetro", DIGITAL: "digital", REFRATOMETRO: "refratometro" };
@@ -128,6 +130,7 @@ export const AJUDA_INSTRUMENTO = {
   temp_calibracao_c: "Temperatura em que o densímetro lê certo: vem escrita na haste ou no papel de dentro (20 °C, ou 15,6 °C = 60 °F). Amostra mais quente lê baixo; a leitura é corrigida para esta temperatura.",
   leitura_agua: "O que ele marca em água destilada na temperatura de calibração. Certo = 1,000 (ou 0 em °P/°Brix). Se marca 1,002, toda leitura é descontada em 2 pontos. Vazio = sem correção.",
   fator_brix: "O refratômetro lê o mosto um pouco acima do °Plato real. Fator = °Brix ÷ °P do densímetro no MESMO mosto (comum 1,02 a 1,06). Vazio = 1,04. O GaliaBrew sugere o seu pelas leituras dos lotes.",
+  escala_refratometro: "Refratômetro de escala dupla: escolha a escala que você lê, densidade (1,050) ou °Brix. Na densidade, o GaliaBrew volta ao °Brix da mesma escala e aplica o fator e a correção do álcool como sempre.",
   compensa_temperatura: "O aparelho corrige a temperatura sozinho (ATC). Densímetro digital com compensação: a temperatura da amostra não é usada.",
 };
 

@@ -1,11 +1,11 @@
 // cadastros.js — telas de cadastro (ingredientes, estilos, águas, equipamentos), todas pelo mesmo formulário.
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, info, carregando } from "./ui.js?v=20261220e";
-import { sb, sessao } from "./estado.js?v=20261220e";
-import * as O from "./opcoes.js?v=20261220e";
-import { faixaCor } from "./faixas.js?v=20261220e";
-import { corHexDeSrm, corHexDeMalte } from "./calculos.js?v=20261220e";
-import { buscarItens, ordemCodigo } from "./busca.js?v=20261220e";
-import { fonteDados, seloFonte, blocoFonte } from "./fontes.js?v=20261220e";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, info, carregando } from "./ui.js?v=20261220f";
+import { sb, sessao } from "./estado.js?v=20261220f";
+import * as O from "./opcoes.js?v=20261220f";
+import { faixaCor } from "./faixas.js?v=20261220f";
+import { corHexDeSrm, corHexDeMalte } from "./calculos.js?v=20261220f";
+import { buscarItens, ordemCodigo } from "./busca.js?v=20261220f";
+import { fonteDados, seloFonte, blocoFonte } from "./fontes.js?v=20261220f";
 
 // Cadastros de ingrediente: mostram de onde vêm os dados (fabricante, genérico, análise, meu).
 const INGREDIENTES = new Set(["fermentaveis", "lupulos", "leveduras", "outros"]);
@@ -140,12 +140,15 @@ export const CADASTROS = {
     campos: [
       { k: "nome", r: "Nome", t: "texto", obrig: true, largo: true, dica: "Como você chama o instrumento: “Densímetro Alla”, “Refratômetro azul”…" },
       { k: "tipo", r: "Tipo", t: "select", opcoes: O.TIPO_INSTRUMENTO, obrig: true, refaz: (d) => {
-        if (d.tipo === "REFRATOMETRO") { d.escala = "BRIX"; d.compensa_temperatura = true; d.temp_calibracao_c = null; }
+        if (d.tipo === "REFRATOMETRO") { if (d.escala !== "BRIX") d.escala = "SG"; d.compensa_temperatura = true; d.temp_calibracao_c = null; }
         else if (d.tipo === "DIGITAL") { if (d.escala === "BRIX") d.escala = "SG"; d.compensa_temperatura = true; }
         else { if (d.escala === "BRIX") d.escala = "SG"; d.compensa_temperatura = false; if (d.temp_calibracao_c == null) d.temp_calibracao_c = 20; }
         if (d.leitura_agua != null && (d.escala === "SG") !== (d.leitura_agua > 0.5)) d.leitura_agua = null;   // zero de outra escala
       } },
-      { k: "escala", r: "Escala", t: "select", opcoes: O.ESCALA_INSTRUMENTO, obrig: true, quando: (d) => d.tipo !== "REFRATOMETRO",
+      // Refratômetro (20/12/2026): escala de densidade (padrão) ou °Brix, a que ele mostra no visor/escala dupla.
+      { k: "escala", r: (d) => (d.tipo === "REFRATOMETRO" ? "Escala em que você lê" : "Escala"), t: "select", obrig: true,
+        opcoes: (d) => (d.tipo === "REFRATOMETRO" ? O.ESCALA_REFRATOMETRO : O.ESCALA_INSTRUMENTO),
+        ajuda: (d) => (d.tipo === "REFRATOMETRO" ? O.AJUDA_INSTRUMENTO.escala_refratometro : undefined),
         refaz: (d) => { if (d.leitura_agua != null && (d.escala === "SG") !== (d.leitura_agua > 0.5)) d.leitura_agua = null; } },
       { k: "temp_calibracao_c", r: "Temperatura de calibração (°C)", t: "numero", casas: 1, quando: (d) => d.tipo === "DENSIMETRO" || (d.tipo === "DIGITAL" && !d.compensa_temperatura), ajuda: O.AJUDA_INSTRUMENTO.temp_calibracao_c },
       { k: "compensa_temperatura", r: "Corrige a temperatura sozinho", t: "bool", quando: (d) => d.tipo === "DIGITAL", ajuda: O.AJUDA_INSTRUMENTO.compensa_temperatura, refaz: () => {} },
@@ -172,7 +175,7 @@ export const CADASTROS = {
 /** Calibração do instrumento numa linha: "20 °C · zero 1,002" / "fator 1,040 · zero 0,2". */
 export function resumoInstrumento(x) {
   const zero = x.leitura_agua == null ? null : `zero ${numeroBR(x.leitura_agua, x.escala === "SG" ? 3 : 1)}`;
-  if (x.tipo === "REFRATOMETRO") return [`fator ${numeroBR(x.fator_brix ?? 1.04, 3)}`, zero].filter(Boolean).join(" · ");
+  if (x.tipo === "REFRATOMETRO") return [x.escala === "SG" ? "lê em densidade" : "lê em °Brix", `fator ${numeroBR(x.fator_brix ?? 1.04, 3)}`, zero].filter(Boolean).join(" · ");
   const temp = x.tipo === "DIGITAL" && x.compensa_temperatura ? "compensa a temperatura" : `${numeroBR(x.temp_calibracao_c ?? 20, 1).replace(/,0$/, "")} °C`;
   return [temp, zero].filter(Boolean).join(" · ");
 }
@@ -317,7 +320,7 @@ function campo(obj, c, desabilitado, aoRefazer) {
   if (c.t === "numero") return campoNumero(obj, c.k, { ...comum, casas: prop(c.casas, obj) ?? 2, placeholder: prop(c.placeholder, obj),
     ...(prop(c.sg, obj) ? { para: deSg, roleta: { min: 0.99, max: 1.01, passo: 0.001, inicial: 1 } } : {}) });
   if (c.t === "cor") return campoNumero(obj, c.k, { ...comum, casas: c.casas ?? 1, de: O.corParaTela, para: O.corDaTela, roleta: faixaCor(O.unidadeCor()) });
-  if (c.t === "select") return campoSelect(obj, c.k, c.opcoes, { ...comum, vazio: c.obrig ? undefined : "—", aoMudar: c.refaz ? () => { c.refaz(obj); aoRefazer?.(); } : undefined });
+  if (c.t === "select") return campoSelect(obj, c.k, prop(c.opcoes, obj), { ...comum, vazio: c.obrig ? undefined : "—", aoMudar: c.refaz ? () => { c.refaz(obj); aoRefazer?.(); } : undefined });
   if (c.t === "bool") return el("input", { type: "checkbox", checked: obj[c.k], disabled: desabilitado, "aria-label": comum.rotulo, on: { change: (e) => { obj[c.k] = e.target.checked; if (c.refaz) { c.refaz(obj); aoRefazer?.(); } } } });
   if (c.t === "area") return el("textarea", { rows: 3, disabled: desabilitado, maxlength: 4000, "aria-label": comum.rotulo, value: obj[c.k] ?? "", on: { input: (e) => { obj[c.k] = e.target.value; } } });
   return null;
@@ -336,7 +339,7 @@ export function abrirFormulario(chave, item, aoSalvar) {
   const grade = el("div", { class: "grade-form" });
   const desenharGrade = () => preencher(grade, def.campos.filter((c) => !c.quando || c.quando(dados)).map((c) =>
     el("label", { class: c.largo || c.t === "area" ? "largo" : c.t === "bool" ? "linha" : "" },
-      el("span", {}, prop(c.r, dados), c.obrig ? " *" : "", c.t === "cor" ? ` (${O.unidadeCor()})` : "", chave === "equipamentos" ? info(O.AJUDA_VOLUME[c.k]) : info(c.ajuda)),
+      el("span", {}, prop(c.r, dados), c.obrig ? " *" : "", c.t === "cor" ? ` (${O.unidadeCor()})` : "", chave === "equipamentos" ? info(O.AJUDA_VOLUME[c.k]) : info(prop(c.ajuda, dados))),
       campo(dados, c, !editavel, desenharGrade),
       c.dica ? el("small", { text: c.dica }) : null)));
   desenharGrade();
