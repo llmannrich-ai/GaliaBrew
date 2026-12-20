@@ -848,7 +848,7 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
   responsável). 1ª publicação assim: PR #3 (editor novo, celular, arte), 22/11/2026.
 - Pendente na proteção da `main`: marcar o teste "Cálculos e versões" como obrigatório e "Require branches to be up
   to date" (Settings → Branches → Edit). Sem isso, o GitHub não barra PR desatualizado.
-- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0013 aplicadas.
+- Login do responsável criado (llmannrich@gmail.com) e já `admin`. Migrações 0001-0015 aplicadas.
 - A conexão MCP do Supabase precisa estar na org "Versa" (o coletor de notas está em outra org).
 - Pendente do responsável: (opcional) SMTP próprio para recuperação de senha dos amigos; (opcional) repositório privado (aí o Pages exige plano pago),
   desligar a extensão http no painel.
@@ -1178,15 +1178,16 @@ uma anterior (cópia completa; a anterior não muda). Praticidade: só pedir o q
 - Teste `supabase/testes/0013_enzimas_prodooze.sql`: 6 ok (ensaiado antes em transação desfeita). Advisors: sem aviso
   novo. Navegador: "outros: enzima do catálogo entra na mostura..." (captura `p6b2-celular-enzima`).
 
-## Densidades aferidas e instrumentos de medição (0015, 20/12/2026, pedido do responsável; NÃO APLICADA AINDA)
+## Densidades aferidas e instrumentos de medição (0015, aplicada em 20/12/2026, pedido do responsável)
 - Problema: o cervejeiro mede a mesma OG/FG em vários instrumentos (refratômetro + densímetros) e cada um dá um número.
   Agora cada leitura é lançada por instrumento, corrigida, e as leituras viram UM resultado, com quem está fora.
 - 0015: tabela `instrumentos` (particular, RLS só do dono, nada para anon): nome, tipo DENSIMETRO | REFRATOMETRO |
   DIGITAL, escala SG | PLATO | BRIX (refratômetro só °Brix), temperatura de calibração, compensa temperatura (digital),
   leitura na água destilada (zero: SG 0,99-1,01, demais −3 a 3), fator °Brix/°P (0,85-1,25), ativo, notas. Teste
-  `supabase/testes/0015_instrumentos.sql` (12 verificações). O ensaio pelo MCP parou na confirmação do Supabase (o teste
-  usa `delete`): aplicar com o OK do responsável ou colar no SQL Editor. Sem a tabela o portal funciona (lista vazia;
-  só os instrumentos "Sem cadastro").
+  `supabase/testes/0015_instrumentos.sql` (12 verificações; o MCP pede confirmação por causa do `delete`: rodar o
+  inteiro no SQL Editor). Aplicada pelo MCP (md5 igual ao arquivo); conferido no banco sem `delete`: anon sem acesso,
+  RLS ligada, dono = quem cadastra, refratômetro só °Brix, não cria em nome de outro, B não vê nem altera o de A.
+  Advisors: sem aviso novo.
 - Leituras em `receitas.extras.medicoes` (sem coluna nova; `salvar_receita` já grava extras): [{ id, momento OG |
   DURANTE | FG, data, leitura (na escala do instrumento), temp_c, ignorar, nota, inst: CÓPIA do instrumento (regra 5:
   recalibrar depois não muda leitura antiga; a janela oferece "Usar a calibração atual") }]. "Nova a partir desta" não
