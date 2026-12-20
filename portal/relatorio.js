@@ -1,13 +1,13 @@
 // relatorio.js — relatório da receita em PDF: monta as páginas (A4), mostra no visualizador próprio (janela) e
 // exporta o arquivo para a folha de compartilhamento do celular. O visualizador desenha em SVG os mesmos itens que o
 // pdf.js escreve no arquivo: o que aparece na tela é o que vai no PDF.
-import { el, svg, numeroBR, avisar } from "./ui.js?v=20261220b";
-import { A4, gerarPdf, limparTexto, larguraTexto, quebrarTexto, encurtarTexto } from "./pdf.js?v=20261220b";
-import { IONS, corHexDeSrm, platoDeSg, etapaSal, leituraSulfatoCloreto, leituraZinco, mlDaSolucao, TEMPERATURA_WHIRLPOOL_PADRAO_C, inoculacaoDaReceita, consolidarMedicoes } from "./calculos.js?v=20261220b";
-import { textoPassos } from "./densidades.js?v=20261220b";
-import { medidaSal } from "./faixas.js?v=20261220b";
-import * as O from "./opcoes.js?v=20261220b";
-import { icone } from "./icones.js?v=20261220b";
+import { el, svg, numeroBR, avisar } from "./ui.js?v=20261220e";
+import { A4, gerarPdf, limparTexto, larguraTexto, quebrarTexto, encurtarTexto } from "./pdf.js?v=20261220e";
+import { IONS, corHexDeSrm, platoDeSg, etapaSal, leituraSulfatoCloreto, leituraZinco, mlDaSolucao, TEMPERATURA_WHIRLPOOL_PADRAO_C, inoculacaoDaReceita, consolidarMedicoes } from "./calculos.js?v=20261220e";
+import { textoPassos } from "./densidades.js?v=20261220e";
+import { medidaSal } from "./faixas.js?v=20261220e";
+import * as O from "./opcoes.js?v=20261220e";
+import { icone } from "./icones.js?v=20261220e";
 
 // Documento sempre claro (é para imprimir e mandar), nas cores do tema Clássico.
 const COR = { tinta: "#1a130d", suave: "#4d4237", cobre: "#a14f17", linha: "#ddd1bf", painel: "#f3ece0", branco: "#ffffff" };

@@ -1,22 +1,22 @@
 // receitas.js — lista de receitas e editor com cálculo ao vivo (calculos.js).
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261220b";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220b";
-import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro, medidaSal, faixaSal } from "./faixas.js?v=20261220b";
-import { sb, sessao, preferencias, salvarPreferencias } from "./estado.js?v=20261220b";
-import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacaoDaReceita, SAIS, leituraSulfatoCloreto, leituraZinco, perfilAgua, etapaSal, separarSaisAntigos, SOLUCAO_ZINCO_PADRAO, concentracaoSolucao, mlDaSolucao, gramasDaSolucao } from "./calculos.js?v=20261220b";
-import { abrirBusca } from "./busca.js?v=20261220b";
-import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261220b";
-import { carregarCatalogoEditor, catalogoDoEditor, amostraCor } from "./cadastros.js?v=20261220b";
-import { secaoDensidades } from "./densidades.js?v=20261220b";
-import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261220b";
-import * as O from "./opcoes.js?v=20261220b";
-import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261220b";
-import { icone } from "./icones.js?v=20261220b";
-import { abrirMenu } from "./menu.js?v=20261220b";
-import { barraGrist, linhaFervura } from "./graficos.js?v=20261220b";
-import { abrirRelatorio } from "./relatorio.js?v=20261220b";
-import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261220b";
-import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261220b";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, decidir, numeroBR, campoNumero, campoTexto, campoSelect, campoQuantidade, editarCampo, info, carregando } from "./ui.js?v=20261220e";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220e";
+import { FAIXAS_LUGAR, faixaCor, presetFermentavel, presetLupulo, presetOutro, medidaSal, faixaSal } from "./faixas.js?v=20261220e";
+import { sb, sessao, preferencias, salvarPreferencias } from "./estado.js?v=20261220e";
+import { calcularReceita, platoDeSg, corHexDeSrm, corHexDeMalte, TEMPERATURA_WHIRLPOOL_PADRAO_C, IONS, inoculacaoDaReceita, SAIS, leituraSulfatoCloreto, leituraZinco, perfilAgua, etapaSal, separarSaisAntigos, SOLUCAO_ZINCO_PADRAO, concentracaoSolucao, mlDaSolucao, gramasDaSolucao } from "./calculos.js?v=20261220e";
+import { abrirBusca } from "./busca.js?v=20261220e";
+import { abrirAlvoOG, abrirAlvoIBU } from "./alvos.js?v=20261220e";
+import { carregarCatalogoEditor, catalogoDoEditor, amostraCor } from "./cadastros.js?v=20261220e";
+import { secaoDensidades } from "./densidades.js?v=20261220e";
+import { fonteNaReceita, blocoFonte } from "./fontes.js?v=20261220e";
+import * as O from "./opcoes.js?v=20261220e";
+import { criarBarraVital, manterAcimaDaBarra, copo } from "./vital.js?v=20261220e";
+import { icone } from "./icones.js?v=20261220e";
+import { abrirMenu } from "./menu.js?v=20261220e";
+import { barraGrist, linhaFervura } from "./graficos.js?v=20261220e";
+import { abrirRelatorio } from "./relatorio.js?v=20261220e";
+import { blocoFotos, apagarFotosDaReceita } from "./fotos.js?v=20261220e";
+import { lerBeerXML, decodificar, acharEstilo, normalizar } from "./beerxml.js?v=20261220e";
 
 // sujo = há alteração não salva; salvar = a gravação do editor aberto (null fora dele ou na só leitura).
 const editor = { sujo: false, salvar: null };
@@ -1542,7 +1542,7 @@ function montarEditor(conteudo, r, cat, leitura, t, { resAnterior = null, origem
           rotular("Rendimento (% base seca)", campoNumero(item, "rendimento_pct", { ...campo, casas: 1, rotulo: "Rendimento (%)" })),
           rotular("Umidade (%)", campoNumero(item, "umidade_pct", { ...campo, casas: 1, rotulo: "Umidade (%)" })),
           rotular(`Cor (${O.unidadeCor()})`, campoNumero(item, "cor_srm", { ...campo, ...cor, casas: 1, rotulo: `Cor (${O.unidadeCor()})`, roleta: faixaCor(O.unidadeCor()) })),
-          rotular("Fermentável (%) — lactose = 0", campoNumero(item, "fermentavel_pct", { ...campo, casas: 0, rotulo: "Fermentável (%)" })),
+          rotular("Fermentável (%) — torrado 40, lactose 0", campoNumero(item, "fermentavel_pct", { ...campo, casas: 0, rotulo: "Fermentável (%)" })),
           blocoFonte(fonteNaReceita(item, cat.fermentaveis, "fermentavel_id"), { classe: "largo" })],
         aoCalcular: (x) => {
           pct.textContent = `${numeroBR(x.pct_peso, 1)}%`;

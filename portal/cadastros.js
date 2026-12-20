@@ -1,11 +1,11 @@
 // cadastros.js — telas de cadastro (ingredientes, estilos, águas, equipamentos), todas pelo mesmo formulário.
-import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, info, carregando } from "./ui.js?v=20261220b";
-import { sb, sessao } from "./estado.js?v=20261220b";
-import * as O from "./opcoes.js?v=20261220b";
-import { faixaCor } from "./faixas.js?v=20261220b";
-import { corHexDeSrm, corHexDeMalte } from "./calculos.js?v=20261220b";
-import { buscarItens, ordemCodigo } from "./busca.js?v=20261220b";
-import { fonteDados, seloFonte, blocoFonte } from "./fontes.js?v=20261220b";
+import { el, limpar, preencher, avisar, mensagemErro, confirmar, numeroBR, campoNumero, campoTexto, campoSelect, info, carregando } from "./ui.js?v=20261220e";
+import { sb, sessao } from "./estado.js?v=20261220e";
+import * as O from "./opcoes.js?v=20261220e";
+import { faixaCor } from "./faixas.js?v=20261220e";
+import { corHexDeSrm, corHexDeMalte } from "./calculos.js?v=20261220e";
+import { buscarItens, ordemCodigo } from "./busca.js?v=20261220e";
+import { fonteDados, seloFonte, blocoFonte } from "./fontes.js?v=20261220e";
 
 // Cadastros de ingrediente: mostram de onde vêm os dados (fabricante, genérico, análise, meu).
 const INGREDIENTES = new Set(["fermentaveis", "lupulos", "leveduras", "outros"]);
@@ -23,7 +23,7 @@ export const CADASTROS = {
       { k: "rendimento_pct", r: "Rendimento (% base seca)", t: "numero", casas: 1, obrig: true },
       { k: "umidade_pct", r: "Umidade (%)", t: "numero", casas: 1 },
       { k: "cor_srm", r: "Cor", t: "cor", casas: 1, obrig: true },
-      { k: "fermentavel_pct", r: "Fermentável (%)", t: "numero", casas: 0, dica: "Lactose = 0" },
+      { k: "fermentavel_pct", r: "Fermentável (%)", t: "numero", casas: 0, dica: "Malte base 100 · cristal 65–85 · torrado 40–60 · lactose 0 (estimativa)" },
       { k: "max_lote_pct", r: "Máx. no lote (%)", t: "numero", casas: 0 },
       { k: "precisa_mostura", r: "Precisa de mostura", t: "bool" },
       { k: "notas", r: "Notas", t: "area" },

@@ -10,14 +10,14 @@
 // "durante"; a lista; a janela da leitura com a conta passo a passo; e "Seus instrumentos": o viés de cada um contra os
 // outros nos seus lotes, com o fator do refratômetro sugerido.
 // Leituras em receitas.extras.medicoes (o salvar_receita já grava o extras). Texto do usuário só por textContent.
-import { el, svg, preencher, numeroBR, avisar, campoNumero, campoTexto, editarCampo, info, carregando, mensagemErro } from "./ui.js?v=20261220b";
-import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220b";
-import { FAIXAS_LUGAR } from "./faixas.js?v=20261220b";
-import { sb, sessao, preferencias, salvarPreferencias } from "./estado.js?v=20261220b";
-import { consolidarMedicoes, viesInstrumentos, chaveInstrumento, TOLERANCIA_PONTOS, FATOR_REFRATOMETRO_PADRAO, sgDePlato } from "./calculos.js?v=20261220b";
-import { abrirFormulario, esquecerCatalogo, resumoInstrumento } from "./cadastros.js?v=20261220b";
-import { icone } from "./icones.js?v=20261220b";
-import * as O from "./opcoes.js?v=20261220b";
+import { el, svg, preencher, numeroBR, avisar, campoNumero, campoTexto, editarCampo, info, carregando, mensagemErro } from "./ui.js?v=20261220e";
+import { roletaAberta, fecharRoleta } from "./roleta.js?v=20261220e";
+import { FAIXAS_LUGAR } from "./faixas.js?v=20261220e";
+import { sb, sessao, preferencias, salvarPreferencias } from "./estado.js?v=20261220e";
+import { consolidarMedicoes, viesInstrumentos, chaveInstrumento, TOLERANCIA_PONTOS, FATOR_REFRATOMETRO_PADRAO, sgDePlato } from "./calculos.js?v=20261220e";
+import { abrirFormulario, esquecerCatalogo, resumoInstrumento } from "./cadastros.js?v=20261220e";
+import { icone } from "./icones.js?v=20261220e";
+import * as O from "./opcoes.js?v=20261220e";
 
 const n3 = (v) => numeroBR(v, 3);
 const n4 = (v) => numeroBR(v, 4);
